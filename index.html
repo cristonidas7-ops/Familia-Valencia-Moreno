@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Familia Valencia Moreno</title>
+<meta name="theme-color" content="#2f6f62">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icono-192.png">
+<meta name="robots" content="noindex, nofollow">
+<style>
+:root{--verde:#2f6f62;--verde2:#e3f0ec;--fondo:#f6f4ef;--tarjeta:#fff;--texto:#22302c;--suave:#6b7a75;--borde:#e2ddd2;--rojo:#c0392b;--amarillo:#f2b53a;
+ --c-casa:#a3b8c9;--c-dig:#8d7cc4;--c-emp:#6e9fc4;--c-hija:#ec8fb0;--c-perro:#e3a857;--c-yo:#5fb38a;--c-comida:#f0c95a;--c-dormir:#7c8a9b}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--fondo);color:var(--texto);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:20;background:var(--verde);color:#fff;padding:10px 14px calc(10px);display:flex;align-items:center;gap:10px;padding-top:max(10px,env(safe-area-inset-top))}
+header h1{font-size:17px;margin:0;flex:1;line-height:1.2}
+header h1 small{display:block;font-weight:400;font-size:12px;opacity:.85}
+.pill{font-size:12px;background:rgba(255,255,255,.18);border-radius:20px;padding:3px 9px;white-space:nowrap}
+.icono{background:none;border:0;color:#fff;font-size:22px;padding:4px 6px;cursor:pointer}
+main{max-width:760px;margin:0 auto;padding:12px 12px 110px}
+nav.abajo{position:fixed;bottom:0;left:0;right:0;z-index:20;background:#fff;border-top:1px solid var(--borde);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav.abajo button{flex:1;background:none;border:0;padding:8px 2px 7px;font-size:11px;color:var(--suave);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px}
+nav.abajo button b{font-size:22px;line-height:1.1;font-weight:400}
+nav.abajo button.on{color:var(--verde);font-weight:700}
+nav.abajo button.on b{transform:scale(1.12)}
+.card{background:var(--tarjeta);border:1px solid var(--borde);border-radius:14px;padding:14px;margin:0 0 12px}
+.card h3{margin:0 0 6px;font-size:17px}
+.muted{color:var(--suave);font-size:14px}
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--verde);color:#fff;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;font-weight:600;text-decoration:none;font-size:15px}
+.btn.sec{background:var(--verde2);color:var(--verde)}
+.btn.peligro{background:#fbe5e2;color:var(--rojo)}
+.btn.chico{padding:5px 10px;font-size:13px}
+.btn.full{width:100%;justify-content:center;margin-top:8px}
+.fila{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.seg{display:flex;background:#ebe7de;border-radius:12px;padding:3px;gap:3px;margin-bottom:10px;overflow-x:auto}
+.seg button{flex:1;border:0;background:none;border-radius:9px;padding:7px 8px;cursor:pointer;font-size:14px;white-space:nowrap}
+.seg button.on{background:#fff;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.fechaNav{display:flex;align-items:center;gap:6px;margin-bottom:10px}
+.fechaNav button{border:1px solid var(--borde);background:#fff;border-radius:10px;padding:7px 12px;cursor:pointer;font-size:16px}
+.fechaNav .f{flex:1;text-align:center;font-weight:700}
+.fechaNav .f small{display:block;font-weight:400;color:var(--suave);font-size:12px;text-transform:none}
+.barra{height:8px;background:#ebe7de;border-radius:6px;overflow:hidden;margin:4px 0 10px}
+.barra i{display:block;height:100%;background:var(--verde);transition:width .3s}
+/* items marcables */
+.item{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--borde);border-left:6px solid var(--c,#ccc);border-radius:12px;padding:10px;margin-bottom:8px}
+.item.hecho{opacity:.55}
+.item.hecho .tx{text-decoration:line-through}
+.chk{appearance:none;-webkit-appearance:none;width:28px;height:28px;flex:none;border:2px solid #b9c2bf;border-radius:8px;background:#fff;cursor:pointer;display:grid;place-items:center;margin:0}
+.chk:checked{background:var(--verde);border-color:var(--verde)}
+.chk:checked::after{content:"✓";color:#fff;font-weight:900;font-size:18px}
+.item .cuerpo{flex:1;min-width:0}
+.item .hora{font-size:12px;color:var(--suave);font-weight:700}
+.item .por{font-size:12px;color:var(--verde);margin-top:2px}
+.item .acc{display:flex;gap:4px;flex:none}
+.mini{border:0;background:#f1eee7;border-radius:8px;padding:5px 8px;cursor:pointer;font-size:15px}
+.badge{display:inline-block;font-size:11px;border-radius:10px;padding:1px 7px;background:#eee;margin-right:4px;font-weight:700}
+.b-yo{background:#d9f0e4}.b-hija{background:#fbe0ea}.b-perro{background:#fbead0}
+.c-casa{--c:var(--c-casa)}.c-dig{--c:var(--c-dig)}.c-emp{--c:var(--c-emp)}.c-hija{--c:var(--c-hija)}.c-perro{--c:var(--c-perro)}.c-yo{--c:var(--c-yo)}.c-comida{--c:var(--c-comida)}.c-dormir{--c:var(--c-dormir)}
+h4.sec{margin:16px 0 6px;font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--suave)}
+/* cuadrícula semanal */
+.gridWrap{overflow-x:auto;border:1px solid var(--borde);border-radius:12px;background:#fff}
+.grid{display:grid;grid-template-columns:52px repeat(7,minmax(92px,1fr));grid-template-rows:30px repeat(204,6px);min-width:700px;position:relative}
+.grid .dh{grid-row:1;text-align:center;font-size:12px;font-weight:700;padding-top:6px;border-bottom:1px solid var(--borde);position:sticky;top:0;background:#fff}
+.grid .dh.hoy{color:var(--verde);background:var(--verde2)}
+.grid .hl{grid-column:1;font-size:10px;color:var(--suave);text-align:right;padding-right:5px;border-top:1px solid #f0ede6}
+.grid .ln{grid-column:2/-1;border-top:1px solid #f0ede6}
+.grid .b{background:var(--c);border-radius:6px;margin:1px 2px;padding:2px 4px;font-size:10.5px;line-height:1.2;overflow:hidden;cursor:pointer;color:#1d2522;border:1px solid rgba(0,0,0,.06)}
+.grid .b small{font-weight:700;display:block;font-size:9.5px;opacity:.75}
+/* menú */
+.comida{border-left:6px solid var(--c-comida)}
+.comida ul{margin:6px 0;padding-left:20px}
+.comida li{margin:2px 0}
+.srv{background:#fbf6e6;border-radius:8px;padding:6px 9px;font-size:14px;margin-top:6px}
+table.sem{border-collapse:collapse;font-size:12px;min-width:900px;background:#fff}
+table.sem th,table.sem td{border:1px solid var(--borde);padding:5px;vertical-align:top}
+table.sem th{background:var(--verde2)}
+/* mercado */
+.cat{display:inline-flex;align-items:center;gap:4px;border-radius:20px;padding:5px 11px;border:1px solid var(--borde);background:#fff;cursor:pointer;font-size:14px;white-space:nowrap}
+.cat.on{background:var(--verde);color:#fff;border-color:var(--verde)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px}
+/* formularios */
+label.campo{display:block;margin:10px 0 4px;font-weight:600;font-size:14px}
+input[type=text],input[type=number],input[type=time],input[type=date],select,textarea{width:100%;border:1px solid #cfd6d3;border-radius:10px;padding:9px 10px;background:#fff;font-size:16px}
+textarea{min-height:90px}
+.dias{display:flex;gap:5px;flex-wrap:wrap}
+.dias label{flex:1;min-width:38px}
+.dias input{display:none}
+.dias span{display:block;text-align:center;border:1px solid #cfd6d3;border-radius:9px;padding:7px 0;cursor:pointer;font-weight:700;font-size:14px;background:#fff}
+.dias input:checked+span{background:var(--verde);color:#fff;border-color:var(--verde)}
+/* modal */
+.velo{position:fixed;inset:0;background:rgba(20,30,27,.5);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.modal{background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.velo{align-items:center}.modal{border-radius:18px}}
+.modal h2{margin:0 0 6px;font-size:19px}
+/* ejercicio */
+.ej{display:grid;grid-template-columns:118px 1fr;gap:12px}
+.anim{position:relative;width:118px;height:80px;border-radius:10px;overflow:hidden;background:#eee;cursor:zoom-in}
+.anim img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.anim img+img{animation:alt 1.8s infinite}
+@keyframes alt{0%,49%{opacity:0}50%,100%{opacity:1}}
+.anim.grande{width:100%;height:auto;aspect-ratio:3/2}
+.series{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.series input{width:58px;text-align:center;padding:7px 4px}
+.series input:not(:placeholder-shown){background:var(--verde2);border-color:var(--verde);font-weight:700}
+.dosis{font-weight:700;color:var(--verde)}
+details summary{cursor:pointer;color:var(--verde);font-size:14px;margin-top:4px}
+.lista-mini .ej{grid-template-columns:70px 1fr;align-items:center;margin-bottom:8px}
+.lista-mini .anim{width:70px;height:48px}
+#crono{position:fixed;left:50%;transform:translateX(-50%);bottom:76px;z-index:40;background:#22302c;color:#fff;border-radius:30px;padding:10px 18px;font-weight:700;font-size:18px;display:none;gap:12px;align-items:center;box-shadow:0 4px 18px rgba(0,0,0,.3)}
+#crono button{background:#fff2;border:0;color:#fff;border-radius:20px;padding:4px 10px;cursor:pointer}
+.aviso{background:#fff6e0;border:1px solid #f1d58f;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.ok{background:#e6f4ec;border-color:#a9d8bd}
+.login{min-height:80vh;display:flex;align-items:center;justify-content:center;text-align:center}
+.vacio{text-align:center;color:var(--suave);padding:18px 6px;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Familia Valencia Moreno<small id="subt">Cargando…</small></h1>
+  <span class="pill" id="estado">…</span>
+  <button class="icono" data-a="ajustes" aria-label="Ajustes">⚙️</button>
+</header>
+<main id="main"><div class="vacio">Cargando…</div></main>
+<div id="crono"><span id="cronoT">60</span><button data-a="cronoMas">+15 s</button><button data-a="cronoParar">✕</button></div>
+<nav class="abajo" id="nav">
+  <button data-a="ir" data-s="crono" class="on"><b>🗓️</b>Cronograma</button>
+  <button data-a="ir" data-s="menu"><b>🍲</b>Menú</button>
+  <button data-a="ir" data-s="mercado"><b>🛒</b>Mercado</button>
+  <button data-a="ir" data-s="tareas"><b>✅</b>Pendientes</button>
+  <button data-a="ir" data-s="ejercicio"><b>💪</b>Ejercicio</button>
+</nav>
+<div id="velo" class="velo" style="display:none"><div class="modal" id="modal"></div></div>
+<input type="file" id="archivo" accept=".json,application/json" style="display:none">
+<script type="module" src="app.js"></script>
+</body>
+</html>
