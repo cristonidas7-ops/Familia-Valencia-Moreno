@@ -1,7 +1,7 @@
 // Hace que «Mi Mundo Mágico» se instale y abra aunque no haya internet.
 // Archivos propios: primero internet (para recibir cambios); si no hay, la copia guardada.
-const CACHE = 'hadas-v1';
-const BASE = ['./', 'index.html', 'app.js', 'db.js', '../firebase-config.js', 'manifest.json', 'icono.svg', 'icono-192.png', 'icono-512.png'];
+const CACHE = 'hadas-v2';
+const BASE = ['./', 'index.html', 'app.js', 'db.js', 'estudio.js', '../firebase-config.js', 'manifest.json', 'icono.svg', 'icono-192.png', 'icono-512.png'];
 
 self.addEventListener('install', ev => {
   ev.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE.map(b => new Request(b, { cache: 'reload' })))).then(() => self.skipWaiting()));

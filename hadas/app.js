@@ -1,5 +1,6 @@
 // «Mi Mundo Mágico»: rutina diaria de la niña con voz, premio del viernes y misiones de ayuda.
 import { crearDB } from './db.js';
+import { temaDel, preguntaDelTema, PLAN_DICIEMBRE } from './estudio.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -32,6 +33,8 @@ const TAREAS_BASE = [
   { id: 'estirar', emoji: '🤸‍♀️', nombre: 'Hacer estiramientos', frase: 'Haz tus estiramientos. Estira los brazos muy alto, como una hada que quiere volar', veces: 1, momento: 'manana', activa: true },
   { id: 'banarse', emoji: '🛁', nombre: 'Bañarse', frase: 'Es hora de bañarse', veces: 1, momento: 'todo', activa: true },
   { id: 'estudiar', emoji: '📚', nombre: 'Estudiar', frase: 'Es hora de aprender. Toca la estrella para jugar a aprender', veces: 1, momento: 'tarde', activa: true, juego: true },
+  { id: 'piano', emoji: '🎹', nombre: 'Clase de piano', frase: 'Es hora de tu clase de piano. Toca muy bonito', veces: 1, momento: 'tarde', activa: true },
+  { id: 'descanso', emoji: '😴', nombre: 'Descansar', frase: 'Es hora de descansar. Acuéstate un ratico, cierra los ojitos y respira despacito', veces: 1, momento: 'tarde', activa: true },
   { id: 'perro', emoji: '🐶', nombre: 'Jugar con el perro', frase: 'Juega un ratico con tu perrito', veces: 1, momento: 'tarde', activa: true },
   { id: 'jugar', emoji: '🪀', nombre: 'Jugar', frase: 'Es hora de jugar. Juega con tus juguetes o pinta un dibujo', veces: 1, momento: 'tarde', activa: true },
   { id: 'cuarto', emoji: '🧸', nombre: 'Ordenar la habitación', frase: 'Ordena tu habitación y guarda tus juguetes en su lugar', veces: 1, momento: 'tarde', activa: true },
@@ -77,7 +80,7 @@ const ANIMOS = ['¡Muy bien!', '¡Eres una estrella!', '¡Lo hiciste genial!', '
 
 function cfgInicial() {
   return { nombre: 'princesa', inicio: hoy(), tareas: TAREAS_BASE, premios: PREMIOS_BASE, oficios: OFICIOS_BASE,
-    oficiosActivos: true, premioMinimo: 0, campanita: true };
+    oficiosActivos: true, premioMinimo: 0, campanita: true, planEstudio: true, version: 2 };
 }
 
 // ---------------- Estado ----------------
@@ -123,7 +126,7 @@ function decir(texto, grabacion) {
     u.rate = +(localStorage.getItem('hadas_vel') || 0.9); u.pitch = 1.15;
     u.onend = u.onerror = () => res();
     setTimeout(() => speechSynthesis.speak(u), 60);
-    setTimeout(res, 15000);
+    setTimeout(res, Math.max(15000, texto.length * 110));
   });
 }
 async function decirVarios(...partes) { for (const p of partes) if (p) await (typeof p === 'string' ? decir(p) : decir('', p.grab)); }
@@ -165,12 +168,23 @@ function conectar() {
   if (conectado) return; conectado = true;
   db.watchDoc('config/general', (d, fresco) => {
     if (!d && fresco) { db.set('config/general', cfgInicial(), false); return; }
-    if (d) { cfg = { ...cfgInicial(), ...d }; cfgFresco = cfgFresco || fresco; }
+    if (d) { cfg = { ...cfgInicial(), ...d }; cfgFresco = cfgFresco || fresco; if (fresco) migrar(); }
     revisarOficio(); pintar(); if (papasAbierto) pintarPapas();
   });
   db.watchCol('dias', (docs, fresco) => { dias = {}; docs.forEach(d => dias[d.id] = d); diasFrescos = diasFrescos || fresco; revisarOficio(); pintar(); if (papasAbierto) pintarPapas(); });
   db.watchCol('semanas', docs => { semanas = {}; docs.forEach(d => semanas[d.id] = d); pintar(); if (papasAbierto) pintarPapas(); });
   db.watchCol('voces', docs => { voces = {}; docs.forEach(d => voces[d.id] = d.audio); if (papasAbierto) pintarPapas(); });
+}
+
+// Tareas que se agregaron después de la primera versión (se suman una sola vez)
+const NUEVAS_V2 = ['piano', 'descanso'];
+function migrar() {
+  if ((cfg.version || 1) >= 2) return;
+  const tiene = new Set(cfg.tareas.map(t => t.id));
+  const iEst = cfg.tareas.findIndex(t => t.id === 'estudiar');
+  NUEVAS_V2.filter(id => !tiene.has(id)).reverse().forEach(id => cfg.tareas.splice(iEst + 1, 0, TAREAS_BASE.find(t => t.id === id)));
+  cfg.version = 2; cfg.planEstudio = cfg.planEstudio !== false;
+  db.set('config/general', cfg, false);
 }
 
 function pantallaEntrar() {
@@ -279,6 +293,12 @@ function pintar() {
     tareas += `<div class="momento"><span>${mo.icono}</span>${mo.nombre}</div><div class="grid">`;
     for (const t of lista) {
       const n = Math.min(m[t.id] || 0, t.veces), lista2 = n >= t.veces;
+      if (t.juego && conPlan()) {
+        const te = temaDel(f), esLetra = /^[A-Z ]+$/.test(te.simbolo);
+        tareas += `<button class="tarea ${lista2 ? 'lista' : ''}" style="--c:${esc(t.color)}" data-t="${esc(t.id)}">
+          <span class="emo ${esLetra ? 'letraT' : ''}">${esc(te.simbolo)}</span><span class="nom">📚 ${esc(te.titulo)}</span>${lista2 ? '<span class="ok">✔</span>' : ''}</button>`;
+        continue;
+      }
       const puntos = t.veces > 1 ? `<div class="puntos">${Array.from({ length: t.veces }, (_, i) => `<i class="${i < n ? 'si' : ''}"></i>`).join('')}</div>` : '';
       tareas += `<button class="tarea ${lista2 ? 'lista' : ''}" style="--c:${esc(t.color)}" data-t="${esc(t.id)}">
         <span class="emo">${esc(t.emoji)}</span><span class="nom">${esc(t.nombre)}</span>${puntos}${lista2 ? '<span class="ok">✔</span>' : ''}</button>`;
@@ -320,8 +340,10 @@ function fraseTarea(t, n) {
   if (t.veces > 1) return `${base}. Toca el verde cada vez que lo hagas. Llevas ${n} de ${t.veces}.`;
   return `${base}. Toca el verde si ya lo hiciste.`;
 }
+const conPlan = () => cfg && cfg.planEstudio !== false;
 function abrirTarea(id, hablar = true) {
   const t = cfg.tareas.find(x => x.id === id); if (!t) return;
+  if (t.juego && conPlan()) return abrirEstudio(t, hablar);
   const dibujar = () => {
     const n = Math.min(marcas(hoy())[id] || 0, t.veces), lista = n >= t.veces;
     const puntos = t.veces > 1 ? `<div class="puntos grandes">${Array.from({ length: t.veces }, (_, i) => `<i class="${i < n ? 'si' : ''}"></i>`).join('')}</div>` : '';
@@ -357,6 +379,65 @@ async function marcar(t) {
   if (a.p >= 1) { decir(`${animo} ¡Completaste todo tu arcoíris de hoy!`); setTimeout(cerrarModal, 1400); }
   else if (!completa) decir(`${animo} Llevas ${n} de ${t.veces}.`);
   else { decir(t.veces > 1 ? `${animo} ¡Completaste las ${t.veces}!` : animo); setTimeout(cerrarModal, 1400); }
+}
+
+// ---------------- Estudio del día (plan del mes) ----------------
+let leyendoPaso = -1;
+function abrirEstudio(t, hablar = true) {
+  const f = hoy(), te = temaDel(f);
+  const hechos = () => dias[f]?.estudio || {};
+  const dibujar = () => {
+    const n = Math.min(marcas(f)[t.id] || 0, t.veces), lista = n >= t.veces, h = hechos();
+    const esLetra = /^[A-Z ]+$/.test(te.simbolo);
+    $('#capa').innerHTML = `<div class="velo" id="velo"><div class="modal estudio" style="--c:${esc(t.color)}">
+      <button class="x" id="mX" aria-label="Cerrar">✕</button>
+      <div class="grande ${esLetra ? 'letraG' : ''}">${esc(te.simbolo)}</div><div class="titulo">${esc(te.titulo)}</div>
+      <div class="pasos">${te.pasos.map((p, i) => `<button class="paso ${h['p' + i] ? 'hecho' : ''} ${leyendoPaso === i ? 'leyendo' : ''}" data-paso="${i}">
+        <span class="num">${i + 1}</span><span class="pe">${esc(p.emoji)}</span><span class="pt">${esc(p.texto)}</span><span class="pc2">${h['p' + i] ? '✔' : '🔊'}</span></button>`).join('')}</div>
+      <button class="baprender" id="mJuego">⭐ Jugar a aprender</button>
+      <div class="botones">${lista ? '<div style="font-size:90px">🌟</div>' : '<button class="bverde" id="mSi" aria-label="Ya terminé">✔</button>'}
+        <button class="boir" id="mOir" aria-label="Escuchar otra vez">🔊</button></div>
+      ${n > 0 ? '<button class="bquitar" id="mQuitar">↩ me equivoqué</button>' : ''}
+    </div></div>`;
+    const parar = () => { leerTodo.token = null; callar(); leyendoPaso = -1; };
+    $('#velo').onclick = e => { if (e.target.id === 'velo') { parar(); cerrarModal(); } };
+    $('#mX').onclick = () => { parar(); cerrarModal(); };
+    $('#mOir').onclick = leerTodo;
+    $('#mJuego').onclick = () => { parar(); abrirJuego(t, te); };
+    if ($('#mSi')) $('#mSi').onclick = () => { parar(); marcar(t); };
+    if ($('#mQuitar')) $('#mQuitar').onclick = () => { db.set('dias/' + f, { marcas: { [t.id]: Math.max(0, n - 1) } }); decir('Listo, lo quité.'); };
+    document.querySelectorAll('.paso').forEach(b => b.onclick = async () => {
+      const i = +b.dataset.paso; leerTodo.token = null;
+      if (leyendoPaso === i || hechos()['p' + i]) {
+        // segundo toque: lo marca como hecho (o lo desmarca)
+        const ya = !!hechos()['p' + i];
+        leyendoPaso = -1;
+        await db.set('dias/' + f, { estudio: { ['p' + i]: !ya } });
+        if (!ya) { campanita(false); brillitos(3); decir(azar(ANIMOS)); } else dibujar();
+        return;
+      }
+      leyendoPaso = i; dibujar();
+      await decir(`Paso ${i + 1}. ${te.pasos[i].texto} Cuando lo hagas, toca otra vez este paso.`);
+    });
+  };
+  const leerTodo = async () => {
+    const n = Math.min(marcas(f)[t.id] || 0, t.veces);
+    if (n >= t.veces) return decir(`Ya terminaste de estudiar hoy. ¡Muy bien!`);
+    leyendoPaso = -1;
+    callar();
+    const textos = [`¡Hola, ${cfg.nombre}! ${te.intro}`, ...te.pasos.map((p, i) => `${['Primero', 'Después', 'Luego', 'Después', 'Luego', 'Y por último'][Math.min(i, 5)]}: ${p.texto}`),
+      'Toca cada paso para escucharlo otra vez. Cuando termines todo, toca el verde.'];
+    if (te.pasos.length > 1) textos[textos.length - 2] = textos[textos.length - 2].replace(/^[^:]+:/, 'Y por último:');
+    const token = {}; leerTodo.token = token;
+    for (let k = 0; k < textos.length; k++) {
+      if (leerTodo.token !== token) return;
+      leyendoPaso = k >= 1 && k <= te.pasos.length ? k - 1 : -1; if (modalAbierto === dibujar) dibujar();
+      await decir(textos[k]);
+    }
+    leyendoPaso = -1; if (modalAbierto === dibujar) dibujar();
+  };
+  modalAbierto = dibujar; dibujar();
+  if (hablar) leerTodo();
 }
 
 function abrirMision() {
@@ -449,7 +530,7 @@ function nuevaPregunta() {
   const ops = mezclarArr(FIGURAS).slice(0, 3), fg = azar(ops);
   return { voz: `Toca el ${fg[0]}.`, muestra: '', ops: ops.map(x => ({ v: x[0], html: `<span style="color:${azar(COLORES_J)[1]}">${x[1]}</span>` })), bien: fg[0], decirBien: `¡Sí! Es un ${fg[0]}.` };
 }
-function abrirJuego(t) {
+function abrirJuego(t, tema) {
   let ronda = 0, estrellas = 0, q, bloqueado = false;
   modalAbierto = null;
   const salir = () => { callar(); cerrarModal(); };
@@ -465,7 +546,7 @@ function abrirJuego(t) {
       $('#jFin').onclick = salir;
       return;
     }
-    q = nuevaPregunta(); bloqueado = false;
+    q = tema ? preguntaDelTema(tema) : nuevaPregunta(); bloqueado = false;
     $('#capa').innerHTML = `<div class="velo"><div class="modal juego" style="--c:#c49af0">
       <button class="x" id="jX">✕</button>
       <div class="estrellas">${'⭐'.repeat(estrellas)}${'☆'.repeat(RONDAS - ronda)}</div>
@@ -519,17 +600,17 @@ function pintarPapas() {
   // no repintar mientras escriben en un campo
   const act = document.activeElement;
   if (act && act.closest && act.closest('.papas') && /INPUT|TEXTAREA|SELECT/.test(act.tagName) && act.type !== 'checkbox') return;
-  const P = [['hoy', '📅 Hoy'], ['tareas', '✅ Tareas'], ['premios', '🎁 Premios'], ['oficios', '🧹 Misiones'], ['historial', '📊 Semanas'], ['ajustes', '⚙️ Ajustes']];
+  const P = [['hoy', '📅 Hoy'], ['tareas', '✅ Tareas'], ['premios', '🎁 Premios'], ['oficios', '🧹 Misiones'], ['estudio', '📚 Estudio'], ['historial', '📊 Semanas'], ['ajustes', '⚙️ Ajustes']];
   let el = $('#papas');
   const scroll = el ? el.scrollTop : 0;
   if (!el) { el = document.createElement('div'); el.id = 'papas'; el.className = 'papas'; document.body.appendChild(el); }
   el.innerHTML = `<header><h2>🔒 Zona de papás</h2><button id="pCerrar">Volver a la app de ${esc(cfg.nombre)}</button></header>
     <div class="pestanas">${P.map(([k, n]) => `<button data-p="${k}" class="${papasPestana === k ? 'on' : ''}">${n}</button>`).join('')}</div>
-    <div class="cont">${({ hoy: pHoy, tareas: pTareas, premios: pPremios, oficios: pOficios, historial: pHistorial, ajustes: pAjustes })[papasPestana]()}</div>`;
+    <div class="cont">${({ hoy: pHoy, tareas: pTareas, premios: pPremios, oficios: pOficios, historial: pHistorial, ajustes: pAjustes, estudio: pEstudio })[papasPestana]()}</div>`;
   el.scrollTop = scroll;
   $('#pCerrar').onclick = () => { papasAbierto = false; el.remove(); pintar(); };
   el.querySelectorAll('.pestanas button').forEach(b => b.onclick = () => { papasPestana = b.dataset.p; el.scrollTop = 0; pintarPapas(); });
-  ({ hoy: eHoy, tareas: eTareas, premios: ePremios, oficios: eOficios, historial: () => { }, ajustes: eAjustes })[papasPestana](el);
+  ({ hoy: eHoy, tareas: eTareas, premios: ePremios, oficios: eOficios, historial: () => { }, ajustes: eAjustes, estudio: eEstudio })[papasPestana](el);
 }
 
 // --- Hoy
@@ -684,6 +765,29 @@ function pOficios() {
     + pLista('oficios', 'misión', 'Oficios sencillos para su edad. La voz dirá: «Hoy tienes una misión de ayuda: …».');
 }
 function eOficios(el) { $('#oAct').onchange = e => { cfg.oficiosActivos = e.target.checked; guardarCfg(true); }; eLista(el); }
+
+// --- Plan de estudio
+function pEstudio() {
+  const f = hoy(), te = temaDel(f);
+  let h = `<div class="pc"><div class="fila">${sw('eAct', conPlan())}<b>Plan de estudio encendido</b></div>
+    <p class="muted">Cada día la tarea «Estudiar» le muestra un tema distinto (consonantes, números del 10 en adelante, sumas y restas).
+    La voz le explica los pasos uno por uno; ella toca cada paso cuando lo hace y al final el verde. El juego ⭐ pregunta sobre el tema del día.
+    Si lo apagan, «Estudiar» vuelve al juego general de antes.</p></div>
+    <div class="pc"><h3>Hoy: ${esc(te.corto)}</h3><ol>${te.pasos.map(p => `<li>${esc(p.emoji)} ${esc(p.texto)}</li>`).join('')}</ol>
+    <button class="btn sec chico" id="eOir">🔊 Escuchar como ella</button></div>
+    <div class="pc"><h3>Plan de diciembre</h3><p class="muted">Sábados y domingos más suaves; 24, 25 y 31 son días de fiesta con estudio cortito. Desde enero se repiten los días de diciembre hasta que hagamos el plan nuevo.</p>
+    <div style="overflow-x:auto"><table class="tabla"><tr><th>Día</th><th>Tema</th><th>✔</th></tr>`;
+  const anio = f.slice(0, 4);
+  PLAN_DICIEMBRE.forEach((_, i) => {
+    const d = `${anio}-12-${String(i + 1).padStart(2, '0')}`, x = temaDel(d), hecho = (marcas(d).estudiar || 0) >= 1;
+    h += `<tr style="${d === f ? 'background:#fff4cf;font-weight:700' : ''}"><td>${LETRA_DIA[dow(d)]} ${i + 1}</td><td style="text-align:left">${esc(x.simbolo)} ${esc(x.corto)}</td><td>${hecho ? '✅' : d < f ? '·' : ''}</td></tr>`;
+  });
+  return h + `</table></div></div>`;
+}
+function eEstudio() {
+  $('#eAct').onchange = e => { cfg.planEstudio = e.target.checked; guardarCfg(true); };
+  $('#eOir').onclick = () => { const te = temaDel(hoy()); decirVarios(te.intro, ...te.pasos.map(p => p.texto)); };
+}
 
 // --- Historial
 function pHistorial() {

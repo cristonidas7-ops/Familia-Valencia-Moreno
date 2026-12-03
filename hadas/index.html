@@ -101,6 +101,19 @@ main{max-width:820px;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) 12
 .op.no{opacity:.25}
 .estrellas{font-size:22px;letter-spacing:2px;min-height:30px}
 
+/* estudio del día */
+.letraT{font-weight:900;color:#7b5ea7;font-size:58px!important;font-family:"Nunito","Comic Sans MS",system-ui,sans-serif}
+.modal .grande.letraG{font-weight:900;color:#7b5ea7;font-size:96px}
+.pasos{display:flex;flex-direction:column;gap:8px;text-align:left;margin:6px 0}
+.paso{display:grid;grid-template-columns:30px 40px 1fr 34px;align-items:center;gap:6px;border:3px solid #eee5f7;background:#fff;border-radius:18px;padding:8px;cursor:pointer;font-size:14px;color:var(--texto);text-align:left}
+.paso .num{width:28px;height:28px;border-radius:50%;background:#f1e9fb;display:grid;place-items:center;font-weight:900}
+.paso .pe{font-size:30px;text-align:center}
+.paso .pc2{font-size:20px;text-align:center}
+.paso.leyendo{border-color:var(--lila);background:#f7f0ff}
+.paso.hecho{background:var(--verde2);border-color:#a8e6c8}
+.paso.hecho .num{background:var(--verde);color:#fff}
+.paso.hecho .pc2{color:var(--verde);font-weight:900}
+
 /* brillitos suaves */
 .brillo{position:fixed;z-index:70;pointer-events:none;font-size:28px;animation:sube 1.6s ease-out forwards}
 @keyframes sube{from{opacity:1;transform:translateY(0) scale(.8)}to{opacity:0;transform:translateY(-120px) scale(1.2)}}
