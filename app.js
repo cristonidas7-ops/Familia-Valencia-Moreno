@@ -1,4 +1,5 @@
 import { crearDB, BORRAR } from './db.js';
+import { REDES, QUE, TIPOS_CANAL, horarioDe, canalesIniciales } from './redes.js';
 import { EJ, CALENTAMIENTO, ESTIRAMIENTO, FASES, REGLAS, INICIO_RUTINA, semanaDe, faseDe, seriesAjustadas } from './ejercicio.js';
 
 // ================= utilidades =================
@@ -26,8 +27,8 @@ const CAT_DEF=[{e:'🏠',n:'Casa'},{e:'💼',n:'Trabajo'},{e:'💻',n:'Proyectos
 
 // ================= estado =================
 let db;
-const S={general:undefined,plan:undefined,menu:undefined,plantilla:undefined,ejUlt:{},tareas:[],mercado:[],marcas:{},ej:{}};
-const U={sec:localStorage.getItem('fvm_sec')||'crono',quien:'yo',vista:'hoy',fecha:hoy(),cat:'todas',verTerminadas:false};
+const S={redes:undefined,general:undefined,plan:undefined,menu:undefined,plantilla:undefined,ejUlt:{},tareas:[],mercado:[],marcas:{},ej:{}};
+const U={sec:localStorage.getItem('fvm_sec')||'crono',quien:'yo',vista:'hoy',fecha:hoy(),cat:'todas',verTerminadas:false,rCanal:localStorage.getItem('fvm_rcanal')||'todos',rVista:'hoy'};
 const vigilados=new Set();
 function vigilar(path,dest,key){ if(vigilados.has(path))return; vigilados.add(path); db.watchDoc(path,d=>{dest[key]=d||{};pintar();}); }
 const yo=()=>db.usuario().nombre;
@@ -45,7 +46,7 @@ document.addEventListener('focusout',()=>{ if(pendientePintar){pendientePintar=f
 function pintarYa(){
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.s===U.sec));
   $('#subt').textContent=(db?.modo==='firebase'?'Hola, '+yo()+' · ':'')+fLarga(hoy());
-  const f={crono:vCrono,menu:vMenu,mercado:vMercado,tareas:vTareas,ejercicio:vEjercicio}[U.sec]||vCrono;
+  const f={crono:vCrono,menu:vMenu,mercado:vMercado,tareas:vTareas,ejercicio:vEjercicio,redes:vRedes}[U.sec]||vCrono;
   $('#main').innerHTML=f();
 }
 function navFecha(extra=''){
@@ -191,6 +192,53 @@ function vEjercicio(){
    `<div class="card"><label class="fila" style="cursor:pointer"><input type="checkbox" class="chk" data-a="ejHecho" ${log.hecho?'checked':''}> <b>Terminé el entreno de hoy</b></label>${porTxt(log.hecho)}</div>`+reglas;
 }
 
+// ---------- REDES ----------
+const canales=()=>S.redes?.canales||[];
+const ICO={largo:'🎬',short:'📱',reel:'📱',tiktok:'📱',post:'📝',historia:'⭕',comunidad:'💬'};
+const hCorta=t=>fmt(t).replace(':00','').replace(' ',' ');
+let redesCreando=false;
+function vRedes(){
+  if(S.redes===undefined)return '<div class="vacio">Cargando…</div>';
+  if(!S.redes?.canales){ if(!redesCreando){redesCreando=true;db.set('config/redes',{canales:canalesIniciales()},false);} return '<div class="vacio">Preparando el calendario…</div>'; }
+  const C=canales(), sel=C.filter(c=>U.rCanal==='todos'||U.rCanal===c.id);
+  const chips=`<div class="chips"><button class="cat ${U.rCanal==='todos'?'on':''}" data-a="rCanal" data-c="todos">Todos</button>${C.map(c=>`<button class="cat ${U.rCanal===c.id?'on':''}" data-a="rCanal" data-c="${c.id}"><span style="width:10px;height:10px;border-radius:5px;background:${c.color};display:inline-block"></span>${esc(c.nombre)}</button>`).join('')}</div>`;
+  const segV=`<div class="seg"><button class="${U.rVista==='hoy'?'on':''}" data-a="rVista" data-v="hoy">📋 Día</button><button class="${U.rVista==='semana'?'on':''}" data-a="rVista" data-v="semana">🗓️ Semana</button></div>`;
+  const pie=`<div class="card" style="margin-top:14px"><button class="btn sec full" data-a="rCanales">⚙️ Nombres y tipo de los 5 canales</button><button class="btn sec full" data-a="rRecord">🔔 Avisos en el celular (Google Calendar)</button></div>`+
+    sel.map(c=>`<details class="card"><summary><b>💡 ¿Por qué estos días y horas? · ${esc(c.nombre)}</b></summary><p>${esc(TIPOS_CANAL[c.tipo]?.porque||'')}</p><p class="muted">Son horas de Colombia y un punto de partida. Después de un mes con videos, en <b>YouTube Studio → Estadísticas → Audiencia → «Cuándo están conectados tus espectadores»</b> se ve la hora real de su público: ahí se ajustan tocando cada hora.</p></details>`).join('');
+  if(U.rVista==='semana'){
+    const hd=diaSem(hoy());
+    return segV+chips+sel.map(c=>{
+      const H=c.horario||[];
+      const celda=(d,r)=>H.filter(s=>s.d===d&&s.red===r).sort((a,b)=>mins(a.h)-mins(b.h)).map(s=>`<div class="rs" data-a="rEditar" data-c="${c.id}" data-id="${s.id}">${ICO[s.que]||'•'} ${hCorta(s.h)}</div>`).join('')||'<span class="muted">—</span>';
+      return `<div class="card" style="border-left:6px solid ${c.color};padding:10px"><h3>${esc(c.nombre)} <small class="muted" style="font-weight:400">${esc(TIPOS_CANAL[c.tipo]?.n||'')}</small></h3>
+       <div style="overflow-x:auto"><table class="sem rsem"><tr><th></th>${Object.values(REDES).map(r=>`<th>${r.e}<br>${r.n}</th>`).join('')}</tr>
+       ${DIAS.map((x,d)=>`<tr${d===hd?' class="hoyF"':''}><th>${x.slice(0,3)}</th>${Object.keys(REDES).map(r=>`<td>${celda(d,r)}</td>`).join('')}</tr>`).join('')}</table></div>
+       <div class="muted" style="margin-top:6px">🎬 video largo · 📱 Short/Reel · 📝 publicación · 💬 Comunidad · ⭕ historia. Toca una hora para verla o cambiarla.</div>
+       <button class="btn sec chico" style="margin-top:6px" data-a="rEditar" data-c="${c.id}" data-id="">＋ Agregar</button></div>`;}).join('')+pie;
+  }
+  vigilar('marcas/'+U.fecha,S.marcas,U.fecha);
+  const d=diaSem(U.fecha), mk=S.marcas[U.fecha]||{}, todos=U.rCanal==='todos';
+  const L=sel.flatMap(c=>(c.horario||[]).filter(s=>s.d===d).map(s=>({...s,c}))).sort((a,b)=>mins(a.h)-mins(b.h)||a.c.id.localeCompare(b.c.id));
+  const k=s=>'r_'+s.c.id+'_'+s.id, hechas=L.filter(s=>mk[k(s)]).length, ahora=mins(ahoraHM()), esHoy=U.fecha===hoy();
+  let ya=false;
+  return segV+chips+navFecha()+barra(hechas,L.length)+
+    (L.length?L.map(s=>{const m=mk[k(s)], r=REDES[s.red]||{}; const sig=esHoy&&!m&&!ya&&mins(s.h)>=ahora-30; if(sig)ya=true;
+      return `<div class="item ${m?'hecho':''}" style="--c:${s.c.color};${sig?'box-shadow:0 0 0 2px var(--verde)':''}"><input type="checkbox" class="chk" data-a="marcar" data-id="${k(s)}" ${m?'checked':''}>
+       <div class="cuerpo"><div class="hora">${sig?'▶ SIGUE · ':''}${fmt(s.h)} · <span style="color:${r.c}">${r.e} ${r.n}</span></div><div class="tx"><b>${esc(QUE[s.que]||s.que)}</b>${todos?` <span class="badge" style="background:${s.c.color}26">${esc(s.c.nombre)}</span>`:''}</div>${s.nota?`<div class="muted">${esc(s.nota)}</div>`:''}${porTxt(m)}</div>
+       <div class="acc"><button class="mini" data-a="rEditar" data-c="${s.c.id}" data-id="${s.id}">✏️</button></div></div>`}).join(''):'<div class="vacio">Nada que publicar este día.</div>')+pie;
+}
+function guardarCanales(L){ return db.set('config/redes',{canales:L},false); }
+function icsRedes(lista){
+  const z=(fe,m)=>{const d=new Date(fe+'T00:00:00-05:00');d.setMinutes(d.getMinutes()+m);return d.toISOString().replace(/[-:]/g,'').slice(0,15)+'Z'};
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Familia Valencia Moreno//Redes//ES','X-WR-CALNAME:Redes sociales'];
+  const st=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z', limpio=t=>String(t).replace(/[,;\\]/g,' ').replace(/\n/g,' ');
+  lista.forEach(c=>(c.horario||[]).forEach(s=>{ let f=hoy(); for(let i=0;i<7&&diaSem(f)!==s.d;i++)f=addDias(f,1); const ini=mins(s.h), r=REDES[s.red]||{};
+    L.push('BEGIN:VEVENT','UID:'+c.id+'-'+s.id+'-'+st+'@fvm','DTSTAMP:'+st,'SUMMARY:'+limpio(`${c.nombre}: ${(QUE[s.que]||s.que).replace(/^\S+\s/,'')} (${r.n})`),'DESCRIPTION:'+limpio(s.nota||''),
+      'DTSTART:'+z(f,ini),'DTEND:'+z(f,ini+15),'RRULE:FREQ=WEEKLY;BYDAY='+BYDAY[s.d],'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+limpio(c.nombre),'TRIGGER:-PT10M','END:VALARM','END:VEVENT'); }));
+  L.push('END:VCALENDAR');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([L.join('\r\n')],{type:'text/calendar'})); a.download='redes-'+(lista.length===1?lista[0].nombre.replace(/\W+/g,'-').toLowerCase():'5-canales')+'.ics'; a.click();
+}
+
 // ================= modal =================
 function abrir(html){ $('#modal').innerHTML=html; $('#velo').style.display='flex'; }
 function cerrar(){ $('#velo').style.display='none'; $('#modal').innerHTML=''; }
@@ -311,6 +359,38 @@ const A={
   calIcs:e=>ics(S.tareas.find(x=>x.id===e.dataset.id)),
   editCats:()=>{const cs=categorias(); abrir(`<h2>Categorías (hasta 8)</h2><p class="muted">Cambia el nombre o el emoji. Deja el nombre vacío para no usar ese espacio.</p>${cs.map((c,i)=>`<div class="fila" style="margin:6px 0"><span style="width:14px;height:34px;border-radius:6px;background:${c.c}"></span><input type="text" id="ce${i}" value="${esc(c.e)}" style="width:56px;text-align:center"><input type="text" id="cn${i}" value="${esc(c.n)}" placeholder="(vacío)" style="flex:1"></div>`).join('')}<button class="btn full" data-a="guardarCats">Guardar</button><button class="btn sec full" data-a="cerrar">Cancelar</button>`);},
   guardarCats:()=>{const cs=categorias().map((c,i)=>({e:$('#ce'+i).value.trim()||'•',n:$('#cn'+i).value.trim(),c:c.c})); db.set('config/general',{categorias:cs}); cerrar();},
+  rCanal:e=>{U.rCanal=e.dataset.c;localStorage.setItem('fvm_rcanal',U.rCanal);pintar();},
+  rVista:e=>{U.rVista=e.dataset.v;pintar();},
+  rEditar:e=>{const c=canales().find(x=>x.id===e.dataset.c); if(!c)return; const s=(c.horario||[]).find(x=>x.id===e.dataset.id)||{id:'',d:diaSem(U.fecha),h:'18:00',red:'yt',que:'short',nota:''};
+    abrir(`<h2>${s.id?'Publicación':'Nueva publicación'} · ${esc(c.nombre)}</h2><p class="muted">Se repite cada semana.</p>
+     <div class="fila"><div style="flex:1"><label class="campo">Día</label><select id="rD">${DIAS.map((x,i)=>`<option value="${i}" ${s.d===i?'selected':''}>${x}</option>`).join('')}</select></div><div style="flex:1"><label class="campo">Hora</label><input type="time" id="rH" value="${hhmm(s.h)}"></div></div>
+     <div class="fila"><div style="flex:1"><label class="campo">Red</label><select id="rR">${Object.entries(REDES).map(([k,r])=>`<option value="${k}" ${s.red===k?'selected':''}>${r.e} ${r.n}</option>`).join('')}</select></div><div style="flex:1"><label class="campo">Qué se sube</label><select id="rQ">${Object.entries(QUE).map(([k,v])=>`<option value="${k}" ${s.que===k?'selected':''}>${v}</option>`).join('')}</select></div></div>
+     <label class="campo">Nota o idea</label><textarea id="rN">${esc(s.nota||'')}</textarea>
+     <button class="btn full" data-a="rGuardar" data-c="${c.id}" data-id="${s.id}">Guardar</button>${s.id?`<button class="btn peligro full" data-a="rBorrar" data-c="${c.id}" data-id="${s.id}">Quitar del calendario</button>`:''}<button class="btn sec full" data-a="cerrar">Cancelar</button>`);},
+  rGuardar:e=>{const L=JSON.parse(JSON.stringify(canales())), c=L.find(x=>x.id===e.dataset.c); if(!$('#rH').value)return alert('Pon la hora.');
+    const ns={id:e.dataset.id||'s'+db.nuevoId(),d:+$('#rD').value,h:$('#rH').value,red:$('#rR').value,que:$('#rQ').value,nota:$('#rN').value.trim()};
+    const i=c.horario.findIndex(x=>x.id===ns.id); if(i>=0)c.horario[i]=ns; else c.horario.push(ns); guardarCanales(L); cerrar();},
+  rBorrar:e=>{ if(!confirm('¿Quitar esta publicación del calendario semanal?'))return; const L=JSON.parse(JSON.stringify(canales())), c=L.find(x=>x.id===e.dataset.c); c.horario=c.horario.filter(x=>x.id!==e.dataset.id); guardarCanales(L); cerrar(); },
+  rCanales:()=>abrir(`<h2>⚙️ Los 5 canales</h2><p class="muted">Ponle nombre a cada canal y elige su tipo de contenido. Al cambiar el tipo, su horario se cambia por el recomendado para ese tipo.</p>
+    ${canales().map((c,i)=>`<div class="card" style="border-left:6px solid ${c.color}"><div class="fila"><input type="color" id="kc${i}" value="${c.color}" style="width:46px;height:40px;border:0;background:none;padding:0"><input type="text" id="kn${i}" value="${esc(c.nombre)}" style="flex:1"></div>
+     <select id="kt${i}" style="margin-top:8px">${Object.entries(TIPOS_CANAL).map(([k,t])=>`<option value="${k}" ${c.tipo===k?'selected':''}>${t.n}</option>`).join('')}</select>
+     <button class="btn sec chico" style="margin-top:8px" data-a="rReset" data-i="${i}">↺ Volver al horario recomendado</button></div>`).join('')}
+    <button class="btn full" data-a="rGuardarCanales">Guardar</button><button class="btn sec full" data-a="cerrar">Cancelar</button>`),
+  rGuardarCanales:()=>{const L=JSON.parse(JSON.stringify(canales())); const cambian=[];
+    L.forEach((c,i)=>{c.nombre=$('#kn'+i).value.trim()||c.nombre; c.color=$('#kc'+i).value; const t=$('#kt'+i).value; if(t!==c.tipo){cambian.push(c.nombre);c.tipo=t;c.horario=horarioDe(t);}});
+    if(cambian.length&&!confirm('Cambia el tipo de: '+cambian.join(', ')+'. Su horario se reemplaza por el recomendado (se pierden los cambios que le hayas hecho a mano). ¿Seguir?'))return;
+    guardarCanales(L); cerrar();},
+  rReset:e=>{const L=JSON.parse(JSON.stringify(canales())), c=L[+e.dataset.i]; if(!confirm('¿Volver al horario recomendado para «'+c.nombre+'»? Se pierden los cambios hechos a mano en ese canal.'))return; c.horario=horarioDe(c.tipo); guardarCanales(L); cerrar();},
+  rRecord:()=>{const C=canales(); abrir(`<h2>🔔 Avisos en el celular</h2><p>Descarga los horarios como archivo de calendario. Cada publicación queda como evento que se repite cada semana, con aviso <b>10 minutos antes</b>.</p>
+    ${C.map((c,i)=>`<button class="btn sec full" data-a="rIcs" data-i="${i}">📥 ${esc(c.nombre)} (${(c.horario||[]).length} por semana)</button>`).join('')}
+    <button class="btn sec full" data-a="rIcs" data-i="todos">📥 Los 5 canales juntos</button>
+    <details class="card" style="margin-top:10px"><summary><b>Cómo meterlo en Google Calendar (en el computador)</b></summary><ol>
+     <li>Descarga el archivo con el botón de arriba (queda en <b>Descargas</b>).</li><li>Abre <b>calendar.google.com</b> con tu correo.</li>
+     <li>Toca el engranaje ⚙️ (arriba a la derecha) → <b>Configuración</b>.</li><li>A la izquierda: <b>Importar y exportar</b>.</li>
+     <li><b>Seleccionar archivo de tu computadora</b> → elige el archivo → <b>Importar</b>.</li></ol>
+     <p class="muted">Los avisos llegan a todos los celulares donde esté ese correo de Google. Si después cambias horas aquí, hay que borrar los eventos viejos y volver a importar. Consejo: importa solo los canales que ya estés publicando, para no recibir avisos de más.</p></details>
+    <button class="btn sec full" data-a="cerrar">Cerrar</button>`);},
+  rIcs:e=>{const C=canales(); icsRedes(e.dataset.i==='todos'?C:[C[+e.dataset.i]]);},
   verEj:e=>{const x=EJ[e.dataset.ej]; abrir(`<h2>${esc(x.n)}</h2>${img(e.dataset.ej,'grande')}<p class="muted">${esc(x.m)}</p><p>${esc(x.t)}</p><a class="btn full" href="${video(e.dataset.ej)}" target="_blank" rel="noopener">▶️ Ver videos de cómo se hace</a><button class="btn sec full" data-a="cerrar">Cerrar</button>`);},
   ejHecho:e=>db.set('ejercicio/'+U.fecha,{hecho:e.checked?marcaNueva():null}),
   crono:e=>iniciarCrono(+e.dataset.s),
@@ -379,6 +459,7 @@ function estado(e,msg){
 window.addEventListener('offline',()=>estado('pendiente')); window.addEventListener('online',()=>estado('pendiente'));
 function arrancarDatos(){
   db.watchDoc('config/general',d=>{S.general=d||{};pintar();});
+  db.watchDoc('config/redes',d=>{S.redes=d;pintar();});
   db.watchDoc('config/plan',d=>{S.plan=d;pintar();});
   db.watchDoc('config/menu',d=>{S.menu=d;pintar();});
   db.watchDoc('config/mercadoPlantilla',d=>{S.plantilla=d;});

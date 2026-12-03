@@ -1,8 +1,8 @@
 // Hace que la app se instale en el celular y abra aunque no haya internet.
 // Archivos propios: primero internet (para recibir cambios), si no hay, la copia guardada.
 // Fotos de ejercicios y librerías de Firebase: primero la copia guardada (no cambian).
-const CACHE = 'fvm-v3';
-const BASE = ['./', 'index.html', 'app.js', 'db.js', 'ejercicio.js', 'firebase-config.js',
+const CACHE = 'fvm-v4';
+const BASE = ['./', 'index.html', 'app.js', 'db.js', 'ejercicio.js', 'redes.js', 'firebase-config.js',
   'manifest.json', 'icono.svg', 'icono-192.png', 'icono-512.png'];
 
 self.addEventListener('install', ev => {
