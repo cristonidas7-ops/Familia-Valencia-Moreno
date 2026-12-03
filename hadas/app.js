@@ -177,7 +177,7 @@ function pantallaEntrar() {
   conectado = false;
   $('#app').innerHTML = `<div class="card" style="text-align:center;margin-top:12vh;padding:24px">
     <div style="font-size:90px">🧚‍♀️🌈</div><h2>Mi Mundo Mágico</h2>
-    <p style="color:var(--suave)">Para papá, mamá o la abuela: entra una sola vez con tu cuenta de Google en este aparato.
+    <p style="color:var(--suave)">Para un adulto de la familia: entra una sola vez con tu cuenta de Google en este aparato.
     Así las tareas se ven igual en todos los celulares.</p>
     <button class="baprender" id="bEntrar">Entrar con Google</button>
     <p id="msgEntrar" class="muted"></p></div>`;
