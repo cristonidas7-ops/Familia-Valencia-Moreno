@@ -1,12 +1,12 @@
 // Hace que la app se instale en el celular y abra aunque no haya internet.
 // Archivos propios: primero internet (para recibir cambios), si no hay, la copia guardada.
 // Fotos de ejercicios y librerías de Firebase: primero la copia guardada (no cambian).
-const CACHE = 'fvm-v2';
+const CACHE = 'fvm-v3';
 const BASE = ['./', 'index.html', 'app.js', 'db.js', 'ejercicio.js', 'firebase-config.js',
   'manifest.json', 'icono.svg', 'icono-192.png', 'icono-512.png'];
 
 self.addEventListener('install', ev => {
-  ev.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting()));
+  ev.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE.map(b => new Request(b, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', ev => {
@@ -32,6 +32,6 @@ self.addEventListener('fetch', ev => {
     ev.respondWith(caches.match(r).then(c => c || fetch(r).then(guardar)));
     return;
   }
-  ev.respondWith(fetch(r).then(guardar).catch(() =>
+  ev.respondWith(fetch(r, { cache: 'no-cache' }).then(guardar).catch(() =>
     caches.match(r, { ignoreSearch: true }).then(c => c || (r.mode === 'navigate' ? caches.match('index.html') : undefined))));
 });

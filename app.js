@@ -391,7 +391,7 @@ let pedidoInstalar=null;
 function esApp(){ return matchMedia('(display-mode: standalone)').matches || navigator.standalone===true; }
 window.addEventListener('beforeinstallprompt',ev=>{ ev.preventDefault(); pedidoInstalar=ev; if(!esApp()) $('#btnInstalar').style.display=''; });
 window.addEventListener('appinstalled',()=>{ pedidoInstalar=null; $('#btnInstalar').style.display='none'; });
-if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e=>console.warn('sin modo offline',e));
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(e=>console.warn('sin modo offline',e));
 
 // al pasar la medianoche, mover "hoy"
 let ultimoHoy=hoy(); setInterval(()=>{ if(hoy()!==ultimoHoy){ if(U.fecha===ultimoHoy)U.fecha=hoy(); ultimoHoy=hoy(); pintar(); } else if(U.sec==='crono')pintar(); },60000);
