@@ -374,7 +374,7 @@ function pararCrono(){ clearInterval(cronoInt); cronoInt=0; $('#crono').style.di
 function estado(e,msg){
   const el=$('#estado');
   if(e==='local'){el.textContent='📱 Solo este aparato';return;}
-  if(e==='ok')el.textContent='🟢 Sincronizado'; else if(e==='pendiente')el.textContent=navigator.onLine?'🟡 Guardando…':'🟡 Sin internet'; else if(e==='error'){el.textContent='🔴 Error'; if(msg)$('#main').innerHTML=`<div class="card"><h3>No se pudo abrir</h3><p>${esc(msg)}</p><button class="btn full" data-a="salir">Cerrar sesión y entrar con otro correo</button></div>`;}
+  if(e==='ok')el.textContent='🟢 Sincronizado'; else if(e==='pendiente')el.textContent=navigator.onLine?'🟡 Guardando…':'🟡 Sin internet'; else if(e==='error'){el.textContent='🔴 Error'; if(msg)$('#main').innerHTML=`<div class="card"><h3>No se pudo abrir</h3><p>${esc(msg)}</p>${db&&db.usuario?.()?.correo?`<p>Entraste con: <b>${esc(db.usuario().correo)}</b></p><p class="muted">Ese correo debe estar escrito igualito en las Reglas de Firestore (en minúsculas).</p>`:''}<button class="btn full" data-a="salir">Cerrar sesión y entrar con otro correo</button></div>`;}
 }
 window.addEventListener('offline',()=>estado('pendiente')); window.addEventListener('online',()=>estado('pendiente'));
 function arrancarDatos(){
