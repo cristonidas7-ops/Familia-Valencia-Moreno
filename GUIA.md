@@ -79,7 +79,7 @@ Cuando yo haya puesto tus datos de Firebase en la app (paso 3.4):
 ## Paso 7 · En cada celular
 
 1. Abre la dirección en **Chrome** y toca **Entrar con Google** (cada uno con su correo).
-2. Menú de Chrome (los 3 puntos) → **Agregar a pantalla principal** / **Instalar app**. Queda como un ícono normal.
+2. Toca el botón blanco **📲 Instalar** de arriba (o ⚙️ Ajustes → **Instalar como app**). Si no aparece: menú de Chrome (los 3 puntos ⋮) → **Instalar app**. Queda el ícono **Familia** como cualquier app: abre a pantalla completa, sin barra de internet, y funciona aunque no haya señal (lo marcado se sincroniza cuando vuelva).
 3. Prueba: marca algo en un celular y mira que aparezca marcado en el otro (arriba dice «🟢 Sincronizado»).
 
 ---

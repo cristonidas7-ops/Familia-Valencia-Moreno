@@ -320,6 +320,7 @@ const A={
     abrir(`<h2>⚙️ Ajustes</h2>
      ${fb?`<p>Conectado como <b>${esc(u.correo||u.nombre)}</b>. Todo lo que marques se ve en el otro celular.</p>`:`<div class="aviso">📱 <b>Modo solo este aparato.</b> Todavía no está conectada la sincronización (falta el paso de Firebase de la guía). Lo que marques aquí no se ve en otro celular.</div><label class="campo">¿Quién usa este aparato?</label><div class="fila"><input type="text" id="aNom" value="${esc(u.nombre)}" style="flex:1"><button class="btn" data-a="guardarNombre">Guardar</button></div>`}
      <label class="campo">La niña está en</label><div class="seg"><button class="${modoNina()==='vac'?'on':''}" data-a="setModo" data-m="vac">🏖️ Vacaciones</button><button class="${modoNina()==='col'?'on':''}" data-a="setModo" data-m="col">🎒 Colegio</button></div>
+     ${esApp()?'<div class="aviso ok">📲 Estás usando la app instalada.</div>':`<button class="btn full" data-a="instalar">📲 Instalar como app en este celular</button>`}
      <button class="btn sec full" data-a="editCats">✏️ Categorías de pendientes</button>
      <button class="btn sec full" data-a="importar">📂 Cargar plan inicial o una copia</button>
      <button class="btn sec full" data-a="exportar">💾 Descargar copia de seguridad</button>
@@ -331,6 +332,9 @@ const A={
   exportar:async()=>{const datos=await db.todo();const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({tipo:'copia-fvm',fecha:new Date().toISOString(),datos},null,1)],{type:'application/json'}));a.download='familia-copia-'+hoy()+'.json';a.click();},
   salir:async()=>{cerrar();await db.salir();location.reload();},
   entrar:async()=>{try{await db.entrar();}catch(e){alert('No se pudo entrar: '+e.message);}},
+  instalar:async()=>{cerrar();
+    if(pedidoInstalar){pedidoInstalar.prompt();const r=await pedidoInstalar.userChoice;if(r.outcome==='accepted'){pedidoInstalar=null;$('#btnInstalar').style.display='none';}return;}
+    abrir(`<h2>📲 Instalar la app</h2><p>En este celular hazlo así:</p><ol><li>Abre esta página en <b>Chrome</b>.</li><li>Toca los <b>tres puntitos ⋮</b> (arriba a la derecha).</li><li>Toca <b>«Instalar app»</b> o <b>«Agregar a la pantalla principal»</b> y luego <b>Instalar</b>.</li></ol><p class="muted">Queda un ícono «Familia» en el celular. Ábrela siempre desde ese ícono.</p><button class="btn full" data-a="cerrar">Entendido</button>`);},
 };
 document.addEventListener('click',ev=>{const el=ev.target.closest('[data-a]'); if(!el||!A[el.dataset.a])return;
   if(el.tagName==='A'&&el.target!=='_blank')ev.preventDefault(); if(el.tagName==='BUTTON')ev.preventDefault();
@@ -382,6 +386,13 @@ function arrancarDatos(){
   db.watchCol('tareas',L=>{S.tareas=L;pintar();});
   db.watchCol('mercado',L=>{S.mercado=L;pintar();});
 }
+// ---- app instalable ----
+let pedidoInstalar=null;
+function esApp(){ return matchMedia('(display-mode: standalone)').matches || navigator.standalone===true; }
+window.addEventListener('beforeinstallprompt',ev=>{ ev.preventDefault(); pedidoInstalar=ev; if(!esApp()) $('#btnInstalar').style.display=''; });
+window.addEventListener('appinstalled',()=>{ pedidoInstalar=null; $('#btnInstalar').style.display='none'; });
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(e=>console.warn('sin modo offline',e));
+
 // al pasar la medianoche, mover "hoy"
 let ultimoHoy=hoy(); setInterval(()=>{ if(hoy()!==ultimoHoy){ if(U.fecha===ultimoHoy)U.fecha=hoy(); ultimoHoy=hoy(); pintar(); } else if(U.sec==='crono')pintar(); },60000);
 
