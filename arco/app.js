@@ -8,7 +8,8 @@ const SEC = [['hoy','Hoy'],['victoria','Mi hija'],['rocco','Rocco'],['entreno','
 const ico = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg>`;
 const CU = '<span class="cu"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 9l4 4 8-9"/></svg></span>';
 let hoy = hoyK(), sec = 'hoy', estadoTxt = 'Conectando…', sinPintar = false;
-const N = creaNube('arco', ['examenes','vic','rocco','entreno','dias','medidas','tareas'], () => pinta(), t => { estadoTxt = t; const e = $('estado'); if (e) e.textContent = t; });
+const COLS = ['examenes','vic','rocco','entreno','dias','medidas','tareas'];
+const N = creaNube('arco', COLS, () => pinta(), t => { estadoTxt = t; const e = $('estado'); if (e) e.textContent = t; });
 const orden = c => Object.entries(N.col(c)).filter(([, v]) => v && !v.borrado).sort((a, b) => a[0] < b[0] ? -1 : 1);
 const semilla = t => { let h = 1779033703; for (const c of t) h = Math.imul(h ^ c.charCodeAt(0), 3432918353), h = h << 13 | h >>> 19; return () => { h = Math.imul(h ^ h >>> 16, 2246822507); h = Math.imul(h ^ h >>> 13, 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; };
 const mezcla = (a, r) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -55,17 +56,18 @@ function vVictoria() {
    <div class="t"><h3>Examen inicial, unos 15 minutos</h3><p>La pantalla muestra algo grande, tú le preguntas y marcas cómo le fue. Se salta solo lo que todavía es muy difícil.</p>
    <h3 style="margin-top:16px">Qué mira</h3><p>Vocales. Sílabas como sa, la, pe, mo, para saber qué consonantes ya une con vocales. Palabras armadas con esas mismas sílabas. Hasta dónde cuenta, qué números reconoce, y hasta dónde suma y resta.</p>
    <h3 style="margin-top:16px">Cómo hacerlo</h3><p>En un lugar tranquilo y descansada. No le corrijas ni le digas la respuesta; di «gracias» y sigue. Ten 20 fichas o granos a la mano para las cuentas. Si se cansa, sal: queda guardado en este aparato para seguir después.</p>
-   <button class="b a" data-a="examen">${borrador() ? 'Seguir el examen' : 'Empezar examen'}</button></div></div>`;
+   <button class="b a" data-a="examen">${borrador() ? 'Seguir el examen' : 'Empezar examen'}</button></div><h2>Piano de hoy</h2>${tarjPi()}</div>`;
   const k = hoy, p = planVic(k), d = N.doc('vic/' + k) || {}, ps = d.pasos || {}, m = estadoVic(mas(k, 1));
   const paso = (id, min, t, c) => `<section class="t${ps[id] ? ' ok' : ''}"><div class="entre"><h3>${t}</h3><span class="est">${min} min</span></div>${c}${chulo('paso', id, ps[id], 'Hecho')}</section>`;
   const fich = (l, mapa, q) => `<div class="fichas">${l.map(s => { const x = (mapa || {})[s]; return `<button class="fi${x === 1 ? ' si' : x === 0 ? ' no' : ''}" data-a="${q}" data-d="${esc(s)}">${esc(s)}</button>`; }).join('')}</div>`;
-  let h = cab(p.dom ? 'Hoy, repaso corto' : 'Clase de hoy', `Día ${p.n}${p.n > 30 ? '' : ' de 30'}. ${p.dom ? 'Domingo: solo repasar y jugar, 15 minutos.' : `${p.lec ? 'Lectura: ' + p.lec.n : 'Lectura: frases'}. Números: ${p.mat ? p.mat.n.toLowerCase() : 'repaso'}. Unos 35 minutos; pueden partirla en dos ratos.`}`) + '<div class="w">';
+  let h = cab(p.dom ? 'Hoy, repaso corto' : 'Clase de hoy', `Día ${p.n}${p.n > 30 ? '' : ' de 30'}. ${p.dom ? 'Domingo: repasar, jugar y piano, 25 minutos.' : `${p.lec ? 'Lectura: ' + p.lec.n : 'Lectura: frases'}. Números: ${p.mat ? p.mat.n.toLowerCase() : 'repaso'}. Unos 45 minutos con el piano; pueden partirla en dos ratos.`}`) + '<div class="w">';
   h += paso('rep', 3, 'Calentar', `<p>Muéstrale cada sílaba en grande. Toca una vez si la leyó y dos veces si no.</p>${p.repaso.length ? fich(p.repaso, d.rep, 'rep') + `<button class="enl" data-a="grande" data-d="rep">Mostrar en grande</button>` : '<p class="sua">Todavía no hay sílabas para repasar. Canten las vocales: a, e, i, o, u.</p>'}`);
   if (p.lec) h += paso('nue', 7, 'Aprender: ' + p.lec.n, `<p><b>El sonido.</b> ${p.lec.dice}</p><p><b>El gesto.</b> ${p.lec.gesto}</p>${fich(p.lec.sil, {}, 'nada')}<p style="margin-top:10px"><b>Yo, juntos, tú.</b> ${p.lec.id === 'V' ? 'Lee una vocal señalándola, léanla juntos y luego ella sola.' : `Señala las letras de «${p.lec.sil[0]}», di los sonidos despacio y luego pégalos. Léanla juntos. Después ella sola.`} Dos vueltas en orden y una salteada.</p><p><b>Escribir.</b> Que trace cada una en harina o arena con el dedo, y luego dos veces en el cuaderno mientras la dice.</p><button class="enl" data-a="grande" data-d="nue">Mostrar en grande</button>`);
   h += paso('pal', 6, 'Armar palabras', p.pal.length ? `<p>Ella toca las sílabas en orden para armar la palabra y luego la lee completa.</p><p class="sua">Con lo que sabe${p.lec ? ', más lo de hoy,' : ''} puede armar ${p.leibles.length} palabras de la lista.</p><button class="b a" data-a="armar">Jugar a armar ${p.pal.length} palabras</button>` : '<p>Aún no hay consonantes para armar palabras. Jueguen a oír: di «mesa», «sapo», «luna» y que dé un aplauso por cada sílaba.</p>');
   if (p.fr.length) h += paso('fra', 3, 'Leer frases', `<p>Que señale cada palabra con el dedo. Lo subrayado se lo lees tú si no lo sabe.</p>${p.fr.map(f => `<p style="font-size:24px;font-weight:700;margin-top:10px">${f.map(w => { const s = pal(w); return AYUDA.includes(s.toLowerCase()) && !puedeLeer(w, new Set([...p.e.sabe, 'V', p.lec?.id])) ? `<u>${s}</u>` : s; }).join(' ')}</p>`).join('')}`);
   if (p.mat) h += paso('num', 8, 'Números: ' + p.mat.n, `<p>${p.mat.como[(p.e.buenas[p.mat.id] || 0) % 2]}</p><p class="sua">${p.e.buenas[p.mat.id] ? 'Segunda vez: hoy menos fichas y más mentalmente.' : 'Primero siempre con objetos. Los signos se escriben después de resolverlo con las manos.'}</p>`);
   h += paso('mov', 10, 'Moverse: ' + p.mueve[0], `<p>${p.mueve[1]}</p>`);
+  h += tarjPi();
   const op = d.ops || {};
   h += `<section class="t${d.cerrado ? ' ok' : ''}"><div class="entre"><h3>Prueba del día</h3><span class="est">4 min</span></div><p>Sin ayudarle. Un toque: bien. Dos toques: no la supo. ${p.dom ? '' : 'Con esto la app decide qué sigue mañana.'}</p>${p.prueba.length ? fich(p.prueba, d.sil, 'sil') : ''}<div class="fichas">${p.ops.map((o, i) => `<button class="fi${op[i] === 1 ? ' si' : op[i] === 0 ? ' no' : ''}" data-a="op" data-d="${i}">${o.q}</button>`).join('')}</div>
    ${p.ops.some(o => o.r != null) ? `<p class="sua">Respuestas: ${p.ops.map(o => o.r ?? o.q).join(', ')}</p>` : '<p class="sua">Que lea cada número en voz alta.</p>'}
@@ -137,6 +139,45 @@ function pintaAr() {
 }
 const iniAr = () => { const w = ar.l[ar.i]; ar.m = mezcla([...w, ...(w.length < 4 ? [mezcla(ar.otras.filter(s => !w.includes(s)), Math.random)[0]] : [])].filter(Boolean), Math.random); ar.p = []; ar.e = ''; pintaAr(); };
 
+/* ---------- Piano ---------- */
+function estadoPi(hasta) { const b = {}; for (const [k, v] of orden('vic')) { if (k >= hasta) break; if (v.piano?.bien) b[v.piano.l] = (b[v.piano.l] || 0) + 1; } return b; }
+function planPi(k) { const b = estadoPi(k), i = PIANO.findIndex(l => (b[l.id] || 0) < 2), can = PIANO.slice(5); return i >= 0 ? { l: PIANO[i], i, b } : { l: can[((dif('2026-12-21', k) % can.length) + can.length) % can.length], i: PIANO.length, b }; }
+function tarjPi() {
+  const p = planPi(hoy), d = N.doc(vk())?.piano, m = estadoPi(mas(hoy, 1));
+  return `<section class="t${d ? ' ok' : ''}"><div class="entre"><h3>Piano: ${p.l.n}</h3><span class="est${d ? ' ok' : ''}">${d ? 'Hecho' : '10 min'}</span></div><p>${p.l.meta}</p><button class="b a gra${d ? ' s' : ''}" data-a="pabre" data-d="${p.l.id}">${d ? 'Practicar otra vez' : 'Empezar piano'}</button>
+   <details><summary>Canciones y lecciones</summary>${PIANO.map((l, i) => { const n = Math.min(2, m[l.id] || 0), ab = i <= p.i || n; return `<button class="ch" ${ab ? '' : 'disabled'} data-a="pabre" data-d="${l.id}"><span style="flex:1">${l.n}</span>${ab ? `<span class="est${n > 1 ? ' ok' : ''}">${n > 1 ? 'Aprendida' : n + ' de 2 días'}</span>` : '<span class="est">Más adelante</span>'}</button>`; }).join('')}<button class="b s a" data-a="plibre">Tocar libre</button></details></section>`;
+}
+let pi = null, tPi; const luzPi = () => pi.vuelta < 3 || pi.l.id === 'negras';
+const teclado = () => { const bl = NOTAS.filter(n => !n.endsWith('#')); return `<div id="teclado">${bl.map(n => `<button class="tb" data-n="${n}" aria-label="${nomN(n)}"><span style="background:${colN(n)}">${nomN(n)}</span></button>`).join('')}${NOTAS.filter(n => n.endsWith('#')).map(n => `<button class="tn" data-n="${n}" aria-label="${nomN(n.slice(0, -1))} sostenido" style="left:${12.5 * (bl.indexOf(n.slice(0, -1)) + 1)}%"></button>`).join('')}</div>`; };
+function pintaPi() {
+  clearTimeout(tPi); const c = $('capa'), l = pi.l, P = pi.p; let m;
+  const cabz = `<div class="entre"><span class="ct">${l ? l.n : 'Tocar libre'}</span><button class="enl" data-a="pcierra">Cerrar</button></div>`;
+  if (!l) m = `<p class="gr">Toca lo que quieras.</p><div class="pie">${teclado()}</div>`;
+  else if (pi.paso === 0) m = `<h1>${l.n}</h1><p class="gr">${l.meta}</p><p>Primero escúchenla. Las teclas se prenden solas.</p>${teclado()}<div class="pie"><button class="b s a" data-a="pescucha">Escuchar</button><button class="b a gra" data-a="ptoca">Que toque tu hija</button><button class="enl" data-a="preal">Tenemos un piano de verdad</button></div>`;
+  else if (pi.paso === 'real') m = `<h1>En el piano de verdad</h1><p>Tócala 3 veces, despacio. El número es el dedo; el 1 es el pulgar.</p><div class="parr">${P.map(f => `<div class="nts">${f.map(x => `<span style="background:${colN(x.n)}">${nomN(x.n)}<small>${x.f}</small></span>`).join('')}</div>`).join('')}</div>${l.id === 'negras' ? '<p>En esta lección se tocan primero las 2 negras juntas y luego las 3.</p>' : ''}<div class="pie"><button class="b s a" data-a="pescucha">Escuchar cómo suena</button><button class="b a gra" data-a="pfin">Ya la tocó 3 veces</button></div>`;
+  else if (pi.paso === 'fin') m = `<h1>¿Cómo le salió?</h1><p class="gr">${pi.err == null ? 'Tú decides.' : pi.err ? `En la última vuelta se equivocó ${pi.err} ${pi.err === 1 ? 'vez' : 'veces'}.` : 'La última vuelta salió sin errores.'}</p><p>Cuando le salga bien dos días, pasa a la siguiente.</p><div class="pie"><button class="b a gra" style="background:#127a45" data-a="pguarda" data-d="1">Le salió bien</button><button class="b s a gra" data-a="pguarda" data-d="0">Todavía le cuesta</button><button class="enl" data-a="ptoca">Tocarla otra vez</button></div>`;
+  else m = `<div class="tra">${[1, 2, 3].map(i => `<i class="${pi.vuelta >= i ? 'si' : ''}"></i>`).join('')}</div><p class="ct">Vuelta ${pi.vuelta} de 3${P.length > 1 ? `, parte ${pi.f + 1} de ${P.length}` : ''}</p><p class="gr" id="pmsg">${luzPi() ? 'Toca la tecla que brilla.' : 'Ahora sin ayuda. Mira los colores.'}</p><div class="nts" id="nts">${P[pi.f].map(x => `<span style="background:${colN(x.n)}">${nomN(x.n)}<small>${x.f}</small></span>`).join('')}</div><p class="sua">El número es el dedo. El 1 es el pulgar.</p><div class="pie">${teclado()}</div>`;
+  c.hidden = false; c.dataset.s = 'victoria'; c.innerHTML = `<div class="guia">${cabz}${m}</div>`; if (pi.paso === 'toca') marcaPi();
+}
+function marcaPi(ayuda) {
+  const x = pi.p[pi.f][pi.i]; $('nts').querySelectorAll('span').forEach((e, i) => { e.className = i < pi.i ? 'ya' : i === pi.i ? 'va' : ''; });
+  $('teclado').querySelectorAll('.brilla').forEach(e => e.classList.remove('brilla')); if (x && (luzPi() || ayuda)) $('teclado').querySelector(`[data-n="${x.n}"]`).classList.add('brilla');
+}
+function tocaPi(b) {
+  const n = b.dataset.n; suena(n); b.classList.add('hunde'); setTimeout(() => b.classList.remove('hunde'), 160);
+  if (pi?.paso !== 'toca' || pi.espera) return; const fr = pi.p[pi.f];
+  if (n !== fr[pi.i].n) { if (pi.vuelta === 3) pi.err++; $('pmsg').textContent = 'Casi. Busca la que brilla.'; return marcaPi(true); }
+  pi.i++; if (pi.i < fr.length) { $('pmsg').textContent = luzPi() ? 'Toca la tecla que brilla.' : 'Ahora sin ayuda. Mira los colores.'; return marcaPi(); }
+  marcaPi(); $('pmsg').textContent = '¡Eso!'; pi.espera = 1;
+  tPi = setTimeout(() => { if (!pi || $('capa').hidden) return; pi.espera = 0; pi.i = 0; if (++pi.f >= pi.p.length) { pi.f = 0; if (++pi.vuelta > 3) pi.paso = 'fin'; } pintaPi(); }, 800);
+}
+function escuchaPi() {
+  clearTimeout(tPi); const l = pi.p.flat(); let i = 0;
+  const sig = () => { const T = $('teclado'); if (!pi || $('capa').hidden) return; T?.querySelectorAll('.brilla').forEach(e => e.classList.remove('brilla')); const x = l[i++]; if (!x) return; tPi = setTimeout(() => { suena(x.n); T?.querySelector(`[data-n="${x.n}"]`).classList.add('brilla'); tPi = setTimeout(sig, 520 * x.d); }, 40); }; sig();
+}
+$('capa').addEventListener('pointerdown', e => { const b = e.target.closest('[data-n]'); if (b) { e.preventDefault(); tocaPi(b); } });
+$('capa').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b && e.detail === 0) tocaPi(b); });
+
 /* ---------- Rocco ---------- */
 const RO = Object.fromEntries(ROCCO.map(h => [h.id, h]));
 function estadoRo(hasta) {
@@ -154,23 +195,41 @@ function planRo(k) {
   const l = [...new Set([...p1.slice(0, 2), ...p2, ...p1.slice(2), ...doms])].slice(0, 4);
   return { s, l, man: l.filter((_, i) => i % 2 === 0), tar: l.filter((_, i) => i % 2) };
 }
-let roAb = null;
 const roHoy = k => Object.values(N.doc('rocco/' + k)?.s || {}).filter(Boolean);
 const edad = () => { const h = fecha(hoy); let m = (h.getFullYear() - 2026) * 12 + h.getMonth() - 6; if (h.getDate() < 7) m--; return m < 24 ? m + ' meses' : Math.floor(m / 12) + ' años'; };
-function tarjRo(h, s, tag) {
-  const e = s[h.id], tot = h.niv.length, n = Math.min(e.n, tot - 1), [d, q, dib] = h.niv[n], he = roHoy(hoy).filter(x => x.h === h.id);
-  return `<section class="t${he.length ? ' ok' : ''}"><div class="entre"><h3>${h.n}</h3><span class="est${he.length ? ' ok' : ''}">${he.length ? he.map(x => x.b + ' de 10').join(', ') : `Nivel ${n + 1} de ${tot}`}</span></div><p class="ct">${e.n >= tot ? 'Ya lo domina: repaso' : d}</p><div class="dib">${escena(dib)}</div><p>${q}</p><p class="sua"><b>Ojo:</b> ${h.ojo}</p><details><summary>Por qué importa y qué sigue</summary><p>${h.pq}</p>${h.niv.map((v, i) => `<p class="${i === n ? 'ct' : 'sua'}">${i + 1}. ${v[0]}${i < e.n ? ' (logrado)' : ''}</p>`).join('')}</details><label for="r-${tag}${h.id}">De 10 intentos, ¿cuántos hizo bien? <output id="o-${tag}${h.id}">8</output></label><input type="range" min="0" max="10" value="8" id="r-${tag}${h.id}" data-o="o-${tag}${h.id}"><button class="b a" data-a="rses" data-d="${tag}${h.id}|${h.id}">${he.length ? 'Guardar otra sesión' : 'Guardar sesión'}</button></section>`;
-}
+const nivRo = (h, s) => Math.min(s[h.id].n, h.niv.length - 1);
+const puntos = (n, t) => `<span class="pts" aria-label="${n} de ${t} niveles">${Array.from({ length: t }, (_, i) => `<i class="${i < n ? 'si' : ''}"></i>`).join('')}</span>`;
+const hechoRo = id => roHoy(hoy).some(x => x.h === id);
 function vRocco() {
-  const p = planRo(hoy), s2 = estadoRo(mas(hoy, 1)), cr = N.doc('dias/' + hoy)?.crianza || {}, ult = orden('medidas').filter(([, m]) => m.rocco), dom = ROCCO.filter(h => s2[h.id].n >= h.niv.length).length;
-  return cab('Rocco', `Pastor alemán, ${edad()}. Dos ratos de 5 a 10 minutos: él aprende mejor corto y seguido.`) + `<div class="w">
-   <h2>Primer rato</h2>${p.man.map(h => tarjRo(h, p.s, 'a')).join('')}<h2>Segundo rato</h2>${p.tar.map(h => tarjRo(h, p.s, 'b')).join('')}
+  const p = planRo(hoy), s2 = estadoRo(mas(hoy, 1)), cr = N.doc('dias/' + hoy)?.crianza || {}, ult = orden('medidas').filter(([, m]) => m.rocco), orde = [...p.man, ...p.tar], sig = orde.find(h => !hechoRo(h.id)), faltan = orde.filter(h => !hechoRo(h.id)).length;
+  const fila = h => { const v = h.niv[nivRo(h, p.s)], ok = hechoRo(h.id); return `<button class="ejr" data-a="ropen" data-d="${h.id}"><span class="mini">${dibPaso(v, 2)}</span><span><b>${h.n}</b><small>${v.d}</small></span><span class="est${ok ? ' ok' : ''}">${ok ? 'Hecho' : '›'}</span></button>`; };
+  return cab(sig ? `Hoy: ${faltan} ${faltan === 1 ? 'ejercicio' : 'ejercicios'} con Rocco` : 'Rocco terminó por hoy', sig ? 'Toca el botón y sigue los dibujos, uno por uno.' : 'Mañana hay ejercicios nuevos.') + `<div class="w">
+   ${sig ? `<button class="b a gra" data-a="ropen" data-d="${sig.id}">Empezar</button>` : ''}
+   <h2>En la mañana</h2>${p.man.map(fila).join('')}<h2>En la tarde</h2>${p.tar.map(fila).join('')}
    <h2>Cuidado de hoy</h2>${CRIANZA.map(([i, t]) => chulo('crianza', i, cr[i], t)).join('')}
-   <h2>El camino completo</h2><p class="sua">${dom} de ${ROCCO.length} dominados. Sube de nivel con 8 de 10 en dos sesiones seguidas; si falla mucho, baja uno. Al avanzar se abren los siguientes. Toca uno abierto para practicarlo.</p>
-   ${['Primero','Base','Control','Crianza','Trucos','Trabajo'].map(g => `<h3 style="margin-top:18px">${g}</h3>` + ROCCO.filter(h => h.g === g).map(h => { const l = libre(h, s2), e = s2[h.id]; return `<button class="ch" ${l ? '' : 'disabled'} data-a="roab" data-d="${h.id}"><span style="flex:1">${l ? `<b>${h.n}</b>` : `<span class="sua">${h.n}. Se abre con: ${Object.entries(h.req).filter(([k, n]) => s2[k].n < n).map(([k, n]) => `${RO[k].n.toLowerCase()} (nivel ${n})`).join(' y ')}</span>`}<div class="bar"><i style="width:${100 * e.n / h.niv.length}%"></i></div></span><span class="est${e.n >= h.niv.length ? ' ok' : ''}">${e.n} de ${h.niv.length}</span></button>${roAb === h.id && l ? tarjRo(h, s2, 'c') : ''}`; }).join('')).join('')}
-   <h2>Peso</h2><p class="sua">Pésalo cada semana: súbete a la balanza cargándolo y resta tu peso.</p>${ult.slice(-6).map(([k, m]) => `<p>${diaTxt(k, { day: 'numeric', month: 'short' })}: <b>${m.rocco} kg</b></p>`).join('')}<label for="proc">Peso de hoy en kg</label><div class="fila"><input id="proc" inputmode="decimal" style="flex:2 1 120px;width:auto"><button class="b" data-a="proc">Guardar peso</button></div>
-   <p class="sua" style="margin-top:20px">Si gruñe, muestra los dientes o se pone tieso con la gente, no sigas con los saludos: busca a un veterinario o un adiestrador que trabaje con premios.</p></div>`;
+   <details style="margin-top:24px"><summary>Todo lo que va a aprender</summary>${['Primero','Base','Control','Crianza','Trucos','Trabajo'].flatMap(g => ROCCO.filter(h => h.g === g)).map(h => { const l = libre(h, s2), e = s2[h.id]; return `<button class="ch" ${l ? '' : 'disabled'} data-a="ropen" data-d="${h.id}"><span style="flex:1">${h.n}</span>${l ? puntos(e.n, h.niv.length) : '<span class="est">Más adelante</span>'}</button>`; }).join('')}</details>
+   <details><summary>Peso de Rocco${ult.length ? `: ${ult[ult.length - 1][1].rocco} kg` : ''}</summary>${ult.slice(-6).map(([k, m]) => `<p>${diaTxt(k, { day: 'numeric', month: 'short' })}: <b>${m.rocco} kg</b></p>`).join('')}<label for="proc">Peso de hoy en kg</label><div class="fila"><input id="proc" inputmode="decimal" style="flex:2 1 120px;width:auto"><button class="b" data-a="proc">Guardar</button></div></details>
+   <p class="sua" style="margin-top:16px">Si le gruñe a la gente o muestra los dientes, para y llama a un veterinario.</p></div>`;
 }
+/* Ejercicio guiado: portada, tres pasos, conteo y resultado */
+let rz = null;
+const guardaRz = () => { try { rz ? localStorage.setItem('arco-rocco', JSON.stringify(rz)) : localStorage.removeItem('arco-rocco'); } catch (e) {} };
+function pintaRo() {
+  const c = $('capa'), h = RO[rz.h], v = h.niv[rz.n], k = rz.paso, U3 = v.p.length;
+  const sube = `<div class="entre"><span class="ct">${h.n}</span><button class="enl" data-a="rcierra">Cerrar</button></div><div class="tra">${Array.from({ length: U3 + 1 }, (_, i) => `<i class="${k > i ? 'si' : ''}"></i>`).join('')}</div>`;
+  let m;
+  if (k === 0) m = `<div class="dib">${dibPaso(v, 2)}</div><h1>${h.n}</h1><p class="gr">${h.meta}</p><p><b>Dónde:</b> ${v.d[0].toLowerCase() + v.d.slice(1)}.<br><b>Ten a la mano:</b> premios pequeños${v.e.includes('correa') ? ' y la correa' : ''}${/juguete/.test(v.p.map(x => x[1]).join()) ? ' y un juguete' : ''}.</p>${h.ojo ? `<p class="ojo">${h.ojo}</p>` : ''}<div class="pie"><button class="b a gra" data-a="rpaso" data-d="1">Ver qué hacer</button></div>`;
+  else if (k <= U3) m = `<div class="dib">${dibPaso(v, k - 1)}</div><p class="ct">Paso ${k} de ${U3}</p><p class="gr">${v.p[k - 1][0]}</p><div class="pie dosb"><button class="b s gra" data-a="rpaso" data-d="-1">Atrás</button><button class="b gra" data-a="rpaso" data-d="1">${k < U3 ? 'Siguiente' : v.u ? 'Ya lo hice' : 'Practicar'}</button></div>`;
+  else if (rz.fin != null) {
+    const s = estadoRo(mas(hoy, 1))[h.id], tot = h.niv.length, b = rz.fin, otro = [...planRo(hoy).man, ...planRo(hoy).tar].find(x => !hechoRo(x.id)), pl = planRo(hoy), tarde = otro && pl.tar.includes(otro) && pl.man.some(x => x.id === h.id);
+    const [t, d] = rz.cambio > 0 ? (s.n >= tot ? ['¡Ya lo aprendió!', 'Rocco domina este ejercicio.'] : ['¡Subió de nivel!', `Lo que sigue: ${h.niv[s.n].d[0].toLowerCase() + h.niv[s.n].d.slice(1)}.`]) : rz.cambio < 0 ? ['Vamos más despacio', 'La próxima vez sale un nivel más fácil.'] : b >= 8 ? ['¡Muy bien!', s.n >= tot ? 'Ya se lo sabe. Esto fue un repaso.' : 'Otra sesión así y sube de nivel.'] : b >= 5 ? ['Va aprendiendo', 'La próxima vez repiten lo mismo.'] : ['Estuvo difícil', h.no];
+    m = `<div class="dib">${dibPaso(v, 2)}</div><h1>${t}</h1>${v.u ? '' : `<p class="ct">Lo hizo ${b} de 10 veces.</p>`}<p class="gr">${d}</p>${tarde ? '<p>Terminó lo de la mañana. Déjalo descansar y sigan en la tarde.</p>' : ''}<div class="pie">${otro && !tarde ? `<button class="b a gra" data-a="ropen" data-d="${otro.id}">Siguiente: ${otro.n.toLowerCase()}</button><button class="b s a" data-a="rcierra">Parar aquí</button>` : '<button class="b a gra" data-a="rcierra">Listo</button>'}</div>`;
+  } else if (v.u) m = `<div class="dib">${dibPaso(v, 2)}</div><h1>¿Cómo se portó?</h1><div class="pie"><button class="b a gra" style="background:#127a45" data-a="runo" data-d="10">Tranquilo</button><button class="b s a gra" data-a="runo" data-d="6">Un poco inquieto</button><button class="b a gra" style="background:#b3261e" data-a="runo" data-d="2">Lloró o no se quedó</button></div>`;
+  else { const n = rz.r.length, mal = n && !rz.r[n - 1];
+    m = `<ol class="rec">${v.p.map(x => `<li>${x[0]}</li>`).join('')}</ol><h1>${n ? `Van ${n} de 10` : 'Hazlo 10 veces'}</h1><p>${h.vez || 'Marca cada vez si lo hizo o no.'}</p><div class="diez">${Array.from({ length: 10 }, (_, i) => `<i class="${i < n ? (rz.r[i] ? 'si' : 'no') : ''}">${i < n ? (rz.r[i] ? '✓' : '✕') : ''}</i>`).join('')}</div><p class="ojo" ${mal ? '' : 'style="visibility:hidden"'}>${h.no}</p><div class="pie"><div class="dosb"><button class="b gra" style="background:#b3261e" data-a="rmarca" data-d="0">No lo hizo</button><button class="b gra" style="background:#127a45" data-a="rmarca" data-d="1">Lo hizo</button></div><div class="entre"><button class="enl" data-a="rdes">${n ? 'Deshacer' : 'Volver a los pasos'}</button>${n >= 5 ? '<button class="enl" data-a="rcansa">Se cansó, terminar</button>' : ''}</div></div>`; }
+  c.hidden = false; c.dataset.s = 'rocco'; c.innerHTML = `<div class="guia">${sube}${m}</div>`;
+}
+function finRo(b) { const an = estadoRo(mas(hoy, 1))[rz.h].n; N.guarda('rocco/' + hoy, { dia: hoy, s: { [nuevoId()]: { h: rz.h, n: rz.n, b, t: Date.now() } } }); rz.fin = b; rz.cambio = estadoRo(mas(hoy, 1))[rz.h].n - an; const g = rz; rz = null; guardaRz(); rz = g; pintaRo(); $('capa').scrollTop = 0; }
 
 /* ---------- Entreno ---------- */
 function estadoEn(hasta) {
@@ -229,15 +288,15 @@ function vProyectos() {
 /* ---------- Hoy ---------- */
 function resumen(k) {
   const v = N.doc('vic/' + k), rs = new Set(roHoy(k).map(x => x.h)).size, en = N.doc('entreno/' + k), dom = fecha(k).getDay() === 0, td = tareas().filter(([, t]) => t.f === 'diaria'), th = td.filter(([, t]) => hechaT(t, k)).length;
-  return { victoria: v?.cerrado ? 1 : Object.values(v?.pasos || {}).filter(Boolean).length / 8, rocco: Math.min(1, rs / 4), entreno: en?.fin || dom ? 1 : 0, proyectos: td.length ? th / td.length : 0, rs, td: td.length, th, dom };
+  return { victoria: v?.cerrado && v.piano ? 1 : Object.values(v?.pasos || {}).filter(Boolean).length / 8, rocco: Math.min(1, rs / 4), entreno: en?.fin || dom ? 1 : 0, proyectos: td.length ? th / td.length : 0, rs, td: td.length, th, dom };
 }
 function vHoy() {
   const r = resumen(hoy), exl = !!estadoVic(mas(hoy, 1)).ex, pv = planVic(hoy), pr = planRo(hoy), pe = planEn(hoy), k4 = ['victoria','rocco','entreno','proyectos'], tot = k4.reduce((a, k) => a + (r[k] >= 1 ? 1 : 0), 0);
   const P = [[58, 262, 'Mi hija'], [152, 214, 'Rocco'], [236, 160, 'Entreno'], [318, 100, 'Proyectos']];
-  const sub = { victoria: !exl ? 'Empieza por el examen' : pv.dom ? 'Repaso corto y juego' : `${pv.lec ? pv.lec.n : 'Frases'} y ${pv.mat ? pv.mat.n.toLowerCase() : 'repaso de números'}`, rocco: pr.l.map(h => h.n.toLowerCase()).slice(0, 2).join(', ') + ' y 2 más', entreno: r.dom && !pe.d.fin ? 'Domingo de descanso' : `${pe.s.n}, ${pe.min} minutos`, proyectos: r.td ? `${r.td} ${r.td === 1 ? 'tarea' : 'tareas'} de hoy` : 'Sin tareas para hoy' };
-  const est = { victoria: r.victoria >= 1 ? 'Hecho' : exl ? 'Pendiente' : 'Examen', rocco: r.rocco >= 1 ? 'Hecho' : r.rs + ' de 4', entreno: pe.d.fin ? 'Hecho' : r.dom ? 'Descanso' : 'Pendiente', proyectos: r.td ? (r.th === r.td ? 'Hecho' : r.th + ' de ' + r.td) : '—' };
+  const sub = { victoria: !exl ? 'Examen inicial y piano' : pv.dom ? 'Repaso corto y juego' : `${pv.lec ? pv.lec.n : 'Frases'} y ${pv.mat ? pv.mat.n.toLowerCase() : 'repaso de números'}`, rocco: pr.l.map(h => h.n.toLowerCase()).slice(0, 2).join(', ') + ' y 2 más', entreno: r.dom && !pe.d.fin ? 'Domingo de descanso' : `${pe.s.n}, ${pe.min} minutos`, proyectos: r.td ? `${r.td} ${r.td === 1 ? 'tarea' : 'tareas'} de hoy` : 'Sin tareas para hoy' };
+  const est = { victoria: r.victoria >= 1 ? 'Hecho' : N.doc('vic/' + hoy)?.cerrado ? 'Falta piano' : exl ? 'Pendiente' : 'Examen', rocco: r.rocco >= 1 ? 'Hecho' : r.rs + ' de 4', entreno: pe.d.fin ? 'Hecho' : r.dom ? 'Descanso' : 'Pendiente', proyectos: r.td ? (r.th === r.td ? 'Hecho' : r.th + ' de ' + r.td) : '—' };
   const lu = lunes(hoy);
-  return `<header class="portada"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="ci" x2="0" y2="1"><stop stop-color="#0d3f97"/><stop offset="1" stop-color="#6db1f2"/></linearGradient></defs><rect width="400" height="300" fill="url(#ci)"/><path d="M-10 230Q40 150 92 176 130 120 176 168 230 130 270 190L410 240V300H-10Z" fill="#7fb4ea"/><path d="M60 300Q190 190 262 128 312 74 340 52 356 70 372 104L410 170V300Z" fill="#dcebfa"/><path d="M340 52Q356 70 372 104L410 170V300H330Q352 220 330 170 350 120 340 52Z" fill="#a9cdf0"/><path d="M-10 300V262Q60 244 130 262 240 292 410 262V300Z" fill="#fff"/><path d="M30 286Q50 268 58 262 100 238 152 214 200 192 236 160 280 130 318 100L338 58" fill="none" stroke="#1557c0" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/>${[[20, 262, 1], [386, 268, 1.2], [360, 280, .8]].map(([x, y, s]) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0-44L14-16H-14ZM0-28L18 6H-18Z" fill="#134a52"/><path d="M0-44L6-32-6-30Z" fill="#fff"/><path d="M-2 6h4v8h-4z" fill="#5a3b22"/></g>`).join('')}${P.map(([x, y, n], i) => { const f = r[k4[i]] >= 1; return `<g transform="translate(${x} ${y})"><path d="M0 0V-34" stroke="#22314d" stroke-width="3"/><path d="M0-34L${i > 2 ? -24 : 24}-26 0-18Z" fill="${f ? '#ff5a3c' : '#fff'}" stroke="#22314d" stroke-width="1.500"/><circle r="5" fill="${f ? '#ff5a3c' : '#fff'}" stroke="#22314d" stroke-width="2"/></g>`; }).join('')}</svg><div class="w"><h1>Arco de Invierno</h1><p>${diaTxt(hoy).replace(/^./, c => c.toUpperCase())}<br>${tot === 4 ? 'Llegaste a la cima.' : `${tot} de 4 banderas`}</p></div></header>
+  return `<header class="portada"><svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="ci" x2="0" y2="1"><stop stop-color="#0d3f97"/><stop offset="1" stop-color="#6db1f2"/></linearGradient></defs><rect width="400" height="300" fill="url(#ci)"/><path d="M-10 230Q40 150 92 176 130 120 176 168 230 130 270 190L410 240V300H-10Z" fill="#7fb4ea"/><path d="M60 300Q190 190 262 128 312 74 340 52 356 70 372 104L410 170V300Z" fill="#dcebfa"/><path d="M340 52Q356 70 372 104L410 170V300H330Q352 220 330 170 350 120 340 52Z" fill="#a9cdf0"/><path d="M-10 300V262Q60 244 130 262 240 292 410 262V300Z" fill="#fff"/><path d="M30 286Q50 268 58 262 100 238 152 214 200 192 236 160 280 130 318 100L338 58" fill="none" stroke="#1557c0" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/>${[[20, 262, 1], [386, 268, 1.2], [360, 280, .8]].map(([x, y, s]) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0-44L14-16H-14ZM0-28L18 6H-18Z" fill="#134a52"/><path d="M0-44L6-32-6-30Z" fill="#fff"/><path d="M-2 6h4v8h-4z" fill="#5a3b22"/></g>`).join('')}${P.map(([x, y, n], i) => { const f = r[k4[i]] >= 1; return `<g transform="translate(${x} ${y})"><path d="M0 0V-34" stroke="#22314d" stroke-width="3"/><path d="M0-34L${i > 2 ? -24 : 24}-26 0-18Z" fill="${f ? '#ff5a3c' : '#fff'}" stroke="#22314d" stroke-width="1.500"/><circle r="5" fill="${f ? '#ff5a3c' : '#fff'}" stroke="#22314d" stroke-width="2"/></g>`; }).join('')}</svg><div class="w"><h1>Arco de Invierno</h1><p>${diaTxt(hoy).replace(/^./, c => c.toUpperCase())}<br>${tot === 4 ? 'Llegaste a la cima.' : `${tot} de 4 banderas`}<br>Versión 5</p></div></header>
   <div class="w">${SEC.slice(1).map(([k, n]) => `<a class="lin" data-s="${k}" href="#${k}" style="text-decoration:none;color:inherit"><span class="ic">${ico(k)}</span><span><b>${n}</b><small>${sub[k]}</small></span><span class="est${est[k] === 'Hecho' ? ' ok' : ''}">${est[k]}</span></a>`).join('')}
   <h2>La semana</h2><div class="sem">${Array.from({ length: 7 }, (_, i) => { const k = mas(lu, i), q = resumen(k), c = k > hoy ? 0 : ['victoria','rocco','entreno','proyectos'].filter(x => q[x] >= 1).length; return `<div class="${c === 4 ? 'hecho' : ''}${k === hoy ? ' hoy' : ''}">${['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'][i]}<b>${k > hoy ? '·' : c + '/4'}</b></div>`; }).join('')}</div></div>`;
 }
@@ -247,7 +306,7 @@ const VISTAS = { hoy: vHoy, victoria: vVictoria, rocco: vRocco, entreno: vEntren
 function pinta(f) {
   const a = document.activeElement; if (!f && a && V.contains(a) && a.matches('input,textarea,select')) { sinPintar = true; return; }
   sinPintar = false; const ab = [...V.querySelectorAll('details')].map(d => d.open), fo = a?.dataset?.a && V.contains(a) ? [a.dataset.a, a.dataset.d] : null, igual = V.dataset.s === sec;
-  V.dataset.s = sec; $('menu').dataset.s = sec; V.innerHTML = VISTAS[sec]() + `<p id="estado">${esc(estadoTxt)}</p>`;
+  V.dataset.s = sec; $('menu').dataset.s = sec; V.innerHTML = VISTAS[sec]() + `<p id="estado">${esc(estadoTxt)}</p><p class="sua" style="text-align:center">Versión 5, 26 de diciembre<br><button class="enl" data-a="datos">Pasar mis datos a otro aparato</button></p>`;
   if (igual) [...V.querySelectorAll('details')].forEach((d, i) => { if (ab.length && i < ab.length) d.open = ab[i]; });
   if (fo) [...V.querySelectorAll('[data-a]')].find(b => b.dataset.a === fo[0] && b.dataset.d === fo[1])?.focus({ preventScroll: true });
   $('menu').innerHTML = SEC.map(([k, n]) => `<a href="#${k}" ${k === sec ? 'aria-current="page"' : ''}>${ico(k)}${n}</a>`).join('');
@@ -263,6 +322,17 @@ const A = {
   sil: d => N.guarda(vk(), { dia: hoy, sil: { [d]: tri(N.doc(vk())?.sil?.[d]) } }),
   op: d => N.guarda(vk(), { dia: hoy, ops: { [d]: tri(N.doc(vk())?.ops?.[d]) } }),
   cerrar() { const p = planVic(hoy), d = N.doc(vk()) || {}; if (d.cerrado) return N.guarda(vk(), { cerrado: false }); const falta = p.prueba.some(s => d.sil?.[s] == null) || p.ops.some((_, i) => d.ops?.[i] == null); if (falta) return avisa('Falta marcar algo en la prueba del día.'); N.guarda(vk(), { dia: hoy, lec: p.lec?.id || null, mat: p.mat?.id || null, preguntas: p.ops.map(o => o.q), cerrado: true }); const l = p.prueba.filter(s => d.sil[s]).length, o = p.ops.filter((_, i) => d.ops[i]).length; avisa(p.dom ? 'Repaso guardado.' : l >= 4 || l === p.prueba.length ? `Guardada. Lectura ${l} de ${p.prueba.length}, números ${o} de 5. Mañana sigue algo nuevo en lectura.` : `Guardada. Lectura ${l} de ${p.prueba.length}: mañana se repite con calma.`); },
+  pabre(d) { const l = PIANO.find(x => x.id === d); pi = { l, p: leePi(l), paso: 0 }; pintaPi(); $('capa').scrollTop = 0; },
+  plibre() { sonido(); pi = { l: null }; pintaPi(); },
+  pescucha() { sonido(); escuchaPi(); },
+  ptoca() { sonido(); Object.assign(pi, { paso: 'toca', vuelta: 1, f: 0, i: 0, err: 0, espera: 0 }); pintaPi(); },
+  preal() { pi.paso = 'real'; pintaPi(); },
+  pfin() { pi.paso = 'fin'; pi.err = null; pintaPi(); },
+  pguarda(d) { N.guarda(vk(), { dia: hoy, piano: { l: pi.l.id, bien: d === '1' } }); const n = estadoPi(mas(hoy, 1))[pi.l.id] || 0; pi = null; cierra(); avisa(d !== '1' ? 'Guardado. Mañana la repiten con calma.' : n >= 2 ? '¡Aprendida! Mañana sigue algo nuevo.' : 'Guardado. Si mañana le sale bien, pasa a la siguiente.'); },
+  pcierra() { clearTimeout(tPi); pi = null; cierra(); },
+  datos() { const c = $('capa'); c.dataset.s = 'hoy'; c.innerHTML = `<div class="guia"><div class="entre"><h1>Pasar mis datos</h1><button class="enl" data-a="cerrarCapa">Cerrar</button></div><p><b>1.</b> En el aparato que tiene los datos, copia el texto y envíatelo por WhatsApp o correo.</p><textarea id="dsal" readonly style="min-height:90px"></textarea><button class="b a" data-a="dcopia">Copiar mis datos</button><p><b>2.</b> En el otro aparato, pega ese texto aquí.</p><textarea id="dent" style="min-height:90px" placeholder="Pega aquí el texto"></textarea><button class="b s a" data-a="dtrae">Traer los datos</button><p class="sua">Lo que ya está en este aparato se conserva y se le suma lo que traigas. Si un dato está en los dos, queda el que traes.</p></div>`; $('dsal').value = JSON.stringify({ arco: 1, d: Object.fromEntries(COLS.map(k => [k, N.col(k)])) }); c.hidden = false; c.scrollTop = 0; },
+  async dcopia() { const t = $('dsal'); let ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) { t.focus(); t.select(); try { ok = document.execCommand('copy'); } catch (e) {} } avisa(ok ? 'Copiado. Ahora envíatelo.' : 'Mantén presionado el texto y elige Copiar.'); },
+  dtrae() { let j; try { j = JSON.parse($('dent').value.trim()); } catch (e) {} if (!j || j.arco !== 1 || typeof j.d !== 'object') return avisa('Ese texto no sirve. Cópialo completo otra vez.'); let n = 0; for (const k of COLS) for (const [i, v] of Object.entries(j.d[k] || {})) if (/^[\w-]+$/.test(i) && v && typeof v === 'object') { N.guarda(k + '/' + i, v); n++; } cierra(); avisa(n ? 'Listo, tus datos ya están aquí.' : 'Ese texto no traía datos.'); },
   examen() { ex = borrador() || { dia: hoy, r: {} }; pintaEx(); },
   exr(d) { ex.r[ex.q] = +d; guardaEx(); pintaEx(); },
   exatras() { const k = Object.keys(ex.r).pop(); delete ex.r[k]; guardaEx(); pintaEx(); },
@@ -275,8 +345,13 @@ const A = {
   arsig() { if (++ar.i < ar.l.length) iniAr(); else { N.guarda(vk(), { dia: hoy, pasos: { pal: true } }); cierra(); } },
   cerrarCapa: cierra,
   nada() {},
-  rses(d) { const [i, h] = d.split('|'), b = +$('r-' + i).value, an = estadoRo(mas(hoy, 1))[h].n, tag = i[0], s = tag === 'c' ? estadoRo(mas(hoy, 1)) : planRo(hoy).s; N.guarda('rocco/' + hoy, { dia: hoy, s: { [nuevoId()]: { h, n: Math.min(s[h].n, RO[h].niv.length - 1), b, t: Date.now() } } }); const de = estadoRo(mas(hoy, 1))[h].n; avisa(de > an ? (de >= RO[h].niv.length ? `¡Rocco ya domina «${RO[h].n}»!` : `¡Subió al nivel ${de + 1}! Mira en el camino qué se abrió.`) : de < an ? 'Bajó un nivel para que vuelva a ganar confianza.' : 'Sesión guardada.'); },
-  roab(d) { roAb = roAb === d ? null : d; pinta(); },
+  ropen(d) { let g = null; try { g = JSON.parse(localStorage.getItem('arco-rocco')); } catch (e) {} const n = nivRo(RO[d], estadoRo(mas(hoy, 1))); rz = g && g.h === d && g.dia === hoy && g.n === n ? g : { h: d, n, dia: hoy, paso: 0, r: [] }; pintaRo(); $('capa').scrollTop = 0; },
+  rpaso(d) { rz.paso += +d; guardaRz(); pintaRo(); $('capa').scrollTop = 0; },
+  rmarca(d) { if (rz.r.length >= 10) return; rz.r.push(+d); guardaRz(); if (rz.r.length === 10) finRo(rz.r.filter(Boolean).length); else pintaRo(); },
+  rdes() { if (rz.r.length) rz.r.pop(); else rz.paso = 1; guardaRz(); pintaRo(); },
+  rcansa() { finRo(Math.round(10 * rz.r.filter(Boolean).length / rz.r.length)); },
+  runo(d) { finRo(+d); },
+  rcierra() { rz = null; cierra(); },
   crianza: d => N.guarda('dias/' + hoy, { dia: hoy, crianza: { [d]: !N.doc('dias/' + hoy)?.crianza?.[d] } }),
   proc() { const v = num('proc'); if (!v) return avisa('Escribe el peso en kilos.'); $('proc').value = ''; N.guarda('medidas/' + hoy, { dia: hoy, rocco: v }); avisa('Peso guardado.'); },
   med() { const p = num('mpeso'), c = num('mcin'); if (!p && !c) return avisa('Escribe el peso o la cintura.'); N.guarda('medidas/' + hoy, { dia: hoy, ...(p && { peso: p }), ...(c && { cintura: c }) }); avisa('Medidas guardadas.'); },
