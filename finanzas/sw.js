@@ -1,6 +1,6 @@
 // Hace que la app se instale y abra aunque no haya internet.
 // Archivos propios: primero internet (para recibir cambios); si no hay, la copia guardada.
-const CACHE = 'finanzas-91e802eb';
+const CACHE = 'finanzas-35da5be7';
 const BASE = ["./", "../firebase-config.js", "app.js", "categorias.js", "estilo.css", "nube-web.js", "fuego.js", "index.html", "icono-192.png", "icono-512.png", "manifest.json"];
 
 self.addEventListener('install', ev => {
